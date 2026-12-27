@@ -5,6 +5,7 @@
     <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\src\SlackCalendarBot.Domain\SlackCalendarBot.Domain.csproj" />
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
 </Project>
