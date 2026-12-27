@@ -74,6 +74,7 @@ Architecture Decision Records are stored in `docs/adr`. `docs/adr/README.md` con
 ## Testing
 - Use xUnit v3 (`xunit.v3` 3.2.2, not 4.x), NSubstitute and AutoFixture. Never use Moq.
 - Test projects: `tests/SlackCalendarBot.Domain.Tests`, `tests/SlackCalendarBot.Application.Tests` and `tests/SlackCalendarBot.Infrastructure.Tests`.
+- Test projects need `OutputType` Exe, `IsTestProject` true and `TestingPlatformDotnetTestSupport` true. Without them `dotnet test` fails with "testhost.dll not found".
 - Name tests `Method_Scenario_ExpectedResult` and structure them as Arrange, Act, Assert.
 - Test behavior through public members. Do not test private methods.
 - Substitute only interfaces that cross a boundary. Use real Domain objects.

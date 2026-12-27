@@ -1,0 +1,8 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\SlackCalendarBot.Application\SlackCalendarBot.Application.csproj" />
+    <ProjectReference Include="..\SlackCalendarBot.Domain\SlackCalendarBot.Domain.csproj" />
+  </ItemGroup>
+
+</Project>
