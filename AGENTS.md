@@ -60,6 +60,7 @@ Architecture Decision Records are stored in `docs/adr`. `docs/adr/README.md` con
 
 ## C# conventions
 - Use file-scoped namespaces and one public type per file.
+- The entry point `Program.cs` uses top-level statements; the file contains only that statement.
 - Use `record` for immutable data. Make classes `sealed` unless they are designed for inheritance.
 - Use `async` all the way for I/O. Accept a `CancellationToken` and pass it on. Never use `.Result`, `.Wait()` or `async void`.
 - Never suppress a compiler warning or use the null-forgiving operator `!` to make the build pass. Fix the cause.
