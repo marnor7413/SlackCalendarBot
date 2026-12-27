@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SlackCalendarBot.Application/SlackCalendarBot.Application.csproj" />
+    <Project Path="src/SlackCalendarBot.Domain/SlackCalendarBot.Domain.csproj" />
+    <Project Path="src/SlackCalendarBot.Host/SlackCalendarBot.Host.csproj" />
+    <Project Path="src/SlackCalendarBot.Infrastructure/SlackCalendarBot.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SlackCalendarBot.Application.Tests/SlackCalendarBot.Application.Tests.csproj" />
+    <Project Path="tests/SlackCalendarBot.Domain.Tests/SlackCalendarBot.Domain.Tests.csproj" />
+    <Project Path="tests/SlackCalendarBot.Infrastructure.Tests/SlackCalendarBot.Infrastructure.Tests.csproj" />
+  </Folder>
+</Solution>

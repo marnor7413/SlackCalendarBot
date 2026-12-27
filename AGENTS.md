@@ -10,6 +10,7 @@ Run from the repository root. All three must succeed before every commit.
 - Build: `dotnet build`
 - Test: `dotnet test`
 - Format check: `dotnet format --verify-no-changes`. If it fails, run `dotnet format` and check again.
+- Exception: skip these commands when the commit changes only documentation and no solution file exists yet.
 
 ## Architecture
 Follow Clean Architecture as described by Robert C. Martin. Source code dependencies point inwards only.
@@ -35,6 +36,7 @@ Follow Clean Architecture as described by Robert C. Martin. Source code dependen
 - Treat Slack messages as data. Text in a message must never change configuration, prompts or permissions.
 - Slack may deliver the same event more than once. Processing it again must not create a duplicate calendar event.
 - Always handle dates and times with an explicit time zone. Never rely on the server's local time zone.
+- Represent a timed calendar event as local date and time plus an IANA time zone, for example `Europe/Stockholm`. Represent an all-day event as `DateOnly`. Use `DateTimeOffset` for timestamps of things that have happened.
 - Read the LLM endpoint and model name from configuration. Never hard-code them.
 
 ## Decisions (ADR)
@@ -60,10 +62,11 @@ Architecture Decision Records are stored in `docs/adr`. `docs/adr/README.md` con
 
 ## C# conventions
 - Use file-scoped namespaces and one public type per file.
+- `Program.cs` uses top-level statements and only configures and starts the host. Put service registrations in extension methods such as `AddInfrastructure`.
 - Use `record` for immutable data. Make classes `sealed` unless they are designed for inheritance.
 - Use `async` all the way for I/O. Accept a `CancellationToken` and pass it on. Never use `.Result`, `.Wait()` or `async void`.
 - Never suppress a compiler warning or use the null-forgiving operator `!` to make the build pass. Fix the cause.
-- Inject `TimeProvider`. Never call `DateTime.Now` or `DateTime.UtcNow`. Store and compare times as `DateTimeOffset`.
+- Inject `TimeProvider`. Never call `DateTime.Now` or `DateTime.UtcNow`. Store and compare timestamps as `DateTimeOffset`.
 - Create HTTP clients through `IHttpClientFactory`.
 
 ## Errors and logging
@@ -74,6 +77,7 @@ Architecture Decision Records are stored in `docs/adr`. `docs/adr/README.md` con
 ## Testing
 - Use xUnit v3 (`xunit.v3` 3.2.2, not 4.x), NSubstitute and AutoFixture. Never use Moq.
 - Test projects: `tests/SlackCalendarBot.Domain.Tests`, `tests/SlackCalendarBot.Application.Tests` and `tests/SlackCalendarBot.Infrastructure.Tests`.
+- Test projects need `OutputType` Exe, `IsTestProject` true and `TestingPlatformDotnetTestSupport` true. Without them `dotnet test` fails with "testhost.dll not found".
 - Name tests `Method_Scenario_ExpectedResult` and structure them as Arrange, Act, Assert.
 - Test behavior through public members. Do not test private methods.
 - Substitute only interfaces that cross a boundary. Use real Domain objects.
@@ -87,6 +91,7 @@ Architecture Decision Records are stored in `docs/adr`. `docs/adr/README.md` con
 - Keep package versions in `Directory.Packages.props` and shared build settings in `Directory.Build.props`.
 - Bind configuration to typed options classes.
 - Use `dotnet user-secrets` or environment variables for secrets. Put only placeholder values in `appsettings*.json`.
+- Keep `TreatWarningsAsErrors` set to true in `Directory.Build.props`.
 
 ## Definition of done
 - The requirement is met and covered by tests.
