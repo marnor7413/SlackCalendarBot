@@ -72,7 +72,7 @@ Architecture Decision Records are stored in `docs/adr`. `docs/adr/README.md` con
 - Use `ILogger` with message templates, not string interpolation. Never log secrets or personal data.
 
 ## Testing
-- Use xUnit v3 (`xunit.v3`), NSubstitute and AutoFixture. Never use Moq.
+- Use xUnit v3 (`xunit.v3` 3.2.2, not 4.x), NSubstitute and AutoFixture. Never use Moq.
 - Test projects: `tests/SlackCalendarBot.Domain.Tests`, `tests/SlackCalendarBot.Application.Tests` and `tests/SlackCalendarBot.Infrastructure.Tests`.
 - Name tests `Method_Scenario_ExpectedResult` and structure them as Arrange, Act, Assert.
 - Test behavior through public members. Do not test private methods.
