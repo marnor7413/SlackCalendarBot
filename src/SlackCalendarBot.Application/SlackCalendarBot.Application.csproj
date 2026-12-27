@@ -4,4 +4,8 @@
     <ProjectReference Include="..\SlackCalendarBot.Domain\SlackCalendarBot.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol" />
+  </ItemGroup>
+
 </Project>

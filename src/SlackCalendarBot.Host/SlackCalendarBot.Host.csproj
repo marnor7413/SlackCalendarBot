@@ -5,6 +5,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Google.Apis.Auth" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\SlackCalendarBot.Application\SlackCalendarBot.Application.csproj" />
     <ProjectReference Include="..\SlackCalendarBot.Infrastructure\SlackCalendarBot.Infrastructure.csproj" />
   </ItemGroup>
