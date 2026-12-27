@@ -1,53 +1,30 @@
-﻿using Google.Apis.Auth.OAuth2;
-using Google.Apis.Auth.OAuth2.Flows;
-using Google.Apis.Util.Store;
-using ModelContextProtocol.Client;
-using ModelContextProtocol.Protocol;
+﻿using Microsoft.AspNetCore.Mvc;
+using SlackCalendarBot.Application.UseCases;
+using SlackCalendarBot.Host.Calendars;
+using SlackCalendarBot.Infrastructure.Calendars;
 
-// 1. Logga in med din sparade refresh token
-var folder = Path.Combine(
-    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-    ".slackcalendarbot");
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddGoogleCalendarInfrastructure(builder.Configuration);
+builder.Services.AddScoped<ListCalendars>();
 
-using var stream = File.OpenRead(Path.Combine(folder, "client_secret.json"));
-var secrets = await GoogleClientSecrets.FromStreamAsync(stream);
+var app = builder.Build();
 
-string[] scopes =
-[
-    "https://www.googleapis.com/auth/calendar.events",
-    "https://www.googleapis.com/auth/calendar.calendarlist.readonly"
-];
+app.MapGet("/healthz", () => Results.Ok());
 
-var credential = await GoogleWebAuthorizationBroker.AuthorizeAsync(
-    new GoogleAuthorizationCodeFlow.Initializer { ClientSecrets = secrets.Secrets },
-    scopes,
-    "calendar-owner",
-    usePkce: true,
-    CancellationToken.None,
-    new FileDataStore(Path.Combine(folder, "tokens"), fullPath: true));
-
-// 2. Hämta en access token
-var accessToken = await credential.GetAccessTokenForRequestAsync();
-
-// 3. Anslut till Googles MCP-server
-await using var client = await McpClient.CreateAsync(
-    new HttpClientTransport(new HttpClientTransportOptions
+app.MapGet("/calendars", async ([FromServices] ListCalendars listCalendars, CancellationToken cancellationToken) =>
+{
+    try
     {
-        Endpoint = new Uri("https://calendarmcp.googleapis.com/mcp/v1"),
-        TransportMode = HttpTransportMode.StreamableHttp,
-        AdditionalHeaders = new Dictionary<string, string>
-        {
-            ["Authorization"] = $"Bearer {accessToken}"
-        }
-    }));
+        var calendars = await listCalendars.ExecuteAsync(cancellationToken);
+        return Results.Json(calendars.Select(calendar => CalendarView.From(calendar)));
+    }
+    catch (InvalidOperationException ex)
+    {
+        return Results.Problem(
+            title: "The calendars could not be listed",
+            detail: ex.Message,
+            statusCode: StatusCodes.Status500InternalServerError);
+    }
+});
 
-// 4. Be om kalenderlistan och skriv ut svaret
-var result = await client.CallToolAsync(
-    "list_calendars",
-    new Dictionary<string, object?>());
-
-Console.WriteLine($"Fel: {result.IsError is true}");
-foreach (var block in result.Content.OfType<TextContentBlock>())
-    Console.WriteLine(block.Text);
-
-return 0;
+app.Run();
