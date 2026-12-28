@@ -11,6 +11,7 @@ builder.Services.AddScoped<ListUpcomingEvents>();
 var app = builder.Build();
 
 app.MapHealthEndpoints();
-app.MapCalendarEndpoints();
+app.MapListCalendarsEndpoints();
+app.MapListUpcomingEventsEndpoints();
 
 app.Run();
