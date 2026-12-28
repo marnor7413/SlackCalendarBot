@@ -58,6 +58,12 @@ Reading and creating calendar events.
 - Rule: An event can have a last day for registration. It belongs to the event and is not a calendar event of its own.
 - Why: Some events, such as the annual general meeting, require registration.
 
+### CAL-012: Only the bot can change events
+- Status: Proposed
+- Added: 2026-12-28
+- Rule: Calendar events can only be created, changed and deleted through the bot. People do not edit the calendar directly.
+- Why: Makes explicit the bot-only change that CAL-003 was retired for: direct edits in Google cause permission problems, in particular the owner having to confirm every deleted event.
+
 ## Retired rules
 
 ### CAL-003: Events can be created outside the bot
