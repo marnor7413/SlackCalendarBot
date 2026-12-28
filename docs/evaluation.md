@@ -27,7 +27,8 @@ Answers question 2.
 | 2026-12-28 | Expected behaviour was not documented | Added docs/business-rules | Yes |
 | 2026-12-28 | Over-engineering when given general guidelines | Added K.I.S.S. rule in AGENTS.md | Yes |
 | 2026-12-28 | The agent investigated a problem that did not exist | Added a rule to prove a problem before investigating it | TO BE EVALUATED |
-| 2026-12-28 | Agent showed repetitive behavior when verifying task completion | Documented repetitive verification patterns observed during evaluation | Yes |
+| 2026-12-28 | Agent did not follow AGENTS.md branch creation rule | Documented that agent initially attempted to modify develop branch directly instead of creating new feature branch | Yes |
+| 2026-12-28 | Agent showed repetitive behavior when verifying task completion | Documented repetitive verification patterns observed during documentation update task | Yes |
 
 ## Observations
 
