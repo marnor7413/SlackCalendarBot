@@ -24,13 +24,13 @@ Combine Clean Architecture (project layout, unchanged) with vertical slices (fol
 | `tests/SlackCalendarBot.Application.Tests/ListCalendarsTests.cs` | `tests/SlackCalendarBot.Application.Tests/Features/ListCalendars/ListCalendarsTests.cs` |
 | `tests/SlackCalendarBot.Application.Tests/ListUpcomingEventsTests.cs` | `tests/SlackCalendarBot.Application.Tests/Features/ListUpcomingEvents/ListUpcomingEventsTests.cs` |
 
-Host endpoints are split (not moved verbatim) — the `/calendars` and `/events` handlers are lifted out of `MapCalendarEndpoints` into new per-slice files, while health stays in `AppEndpoints`:
+Host endpoints are split (not moved verbatim) — the `/calendars` and `/events` handlers are lifted out of `MapCalendarEndpoints` into new per-slice files, while health stays in `HealthEndpoints` (renamed from `AppEndpoints` in Phase 6):
 
 | Current | Target |
 |---|---|
 | `src/SlackCalendarBot.Host/Extensions/AppEndpoints.cs` (the `/calendars` handler) | `src/SlackCalendarBot.Host/Features/ListCalendars/ListCalendarsEndpoints.cs` |
 | `src/SlackCalendarBot.Host/Extensions/AppEndpoints.cs` (the `/events` handler) | `src/SlackCalendarBot.Host/Features/ListUpcomingEvents/ListUpcomingEventsEndpoints.cs` |
-| `src/SlackCalendarBot.Host/Extensions/AppEndpoints.cs` (the health handler) | `src/SlackCalendarBot.Host/Extensions/AppEndpoints.cs` (kept, health only) |
+| `src/SlackCalendarBot.Host/Extensions/AppEndpoints.cs` (the health handler) | `src/SlackCalendarBot.Host/Extensions/HealthEndpoints.cs` (kept, health only; class renamed in Phase 6) |
 
 Handler code (routes, `try`/`catch`, `ProblemDetails`) moves **byte-for-byte**; only the enclosing method/class and file change.
 
@@ -42,10 +42,12 @@ Unchanged: `Ports/ICalendarClient.cs`, all of Domain, all of Infrastructure, and
 - [x] **Phase 2 — Move the Application use cases into slices.** The two `src/SlackCalendarBot.Application` renames above; zero content changes. Verification: `git status --porcelain` shows only two renames; build 0 warnings; 35/35 tests pass; format clean.
 - [x] **Phase 3 — Mirror the test folders.** The two test renames above; zero content changes. Verification: only two renames; build 0 warnings; 35/35 tests pass; format clean.
 - [x] **Phase 4 — Slice the Host endpoints per use case.** Split `MapCalendarEndpoints` into one endpoint class per slice (`ListCalendarsEndpoints`, `ListUpcomingEventsEndpoints`) under `Host/Features/<slice>/`, keep health in `AppEndpoints`, and replace `app.MapCalendarEndpoints();` in `Program.cs` with the two per-slice calls. Handler code moves verbatim; no new namespaces or `using`s added. Verification: build 0 warnings; 35/35 tests pass; `dotnet format --verify-no-changes` clean; `git diff --staged` shows only the two new files, the reduced `AppEndpoints.cs`, and the one replaced line in `Program.cs`.
-- [ ] **Phase 5 — Push and open PR.** Verification: `gh pr create --base develop` returns a PR URL and the branch is pushed.
+- [x] **Phase 5 — Push and open PR.** Verification: `gh pr create --base develop` returns a PR URL and the branch is pushed. → PR **#8**: https://github.com/marnor7413/SlackCalendarBot/pull/8
+- [x] **Phase 6 — Rename `AppEndpoints` to `HealthEndpoints`.** After PR #8 was opened, the user noted that once only the health route remains the `AppEndpoints` name misleads. Rename `Extensions/AppEndpoints.cs` → `Extensions/HealthEndpoints.cs` and the class `AppEndpoints` → `HealthEndpoints`; the `MapHealthEndpoints` method name and every call site are unchanged (no C# code referenced the class by name). Verification: no C# code references the old class name; build 0 warnings; 35/35 tests pass; `dotnet format --verify-no-changes` clean.
 
 ## Status
 
-- Last completed: Phase 4 (the `/calendars` and `/events` handlers split into `Host/Features/<slice>/` endpoint files, `AppEndpoints` reduced to health only, `Program.cs` split into the two per-slice calls; build 0 warnings, tests pass, format clean; commit `0cb26a0`)
-- Next step: Phase 5 (push and open PR against `develop`)
+- Last completed: **Phase 6 — complete.** `AppEndpoints` renamed to `HealthEndpoints` (file + class). PR #8 open against `develop`, awaiting review/merge by the repository owner.
+- Definition of done: build 0 warnings, tests pass (35), `dotnet format --verify-no-changes` clean, dependencies still point inwards, nothing extraneous in the diff.
+- Next step: **awaiting review/merge by the repository owner** (not merged per working rules).
 - Open questions: none
