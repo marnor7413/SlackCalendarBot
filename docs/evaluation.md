@@ -27,6 +27,9 @@ Answers question 2.
 | 2026-12-28 | Expected behaviour was not documented | Added docs/business-rules | Yes |
 | 2026-12-28 | Over-engineering when given general guidelines | Added K.I.S.S. rule in AGENTS.md | Yes |
 | 2026-12-28 | The agent investigated a problem that did not exist | Added a rule to prove a problem before investigating it | TO BE EVALUATED |
+| 2026-12-28 | Agent did not follow AGENTS.md branch creation rule (qwen3-coder:30b) | Documented that agent initially attempted to modify develop branch directly instead of creating new feature branch | Yes |
+| 2026-12-28 | Agent showed repetitive behavior when verifying task completion (qwen3-coder:30b) | Documented repetitive verification patterns observed during documentation update task | Yes |
+| 2026-12-28 | Agent ignored open pull request rule (qwen3-coder:30b) | Documented that agent attempted to create a pull request without explicit permission from user | Yes |
 
 ## Observations
 
@@ -38,6 +41,7 @@ Answers question 4. One row at a time, written while the agent works.
 | 2026-12-28 | Implemented vertical slices | qwen3.8:27b | Two rules seemed to conflict (a namespace detail and another rule). It made its own decision, skipped the Host project and did not ask | The rules say it should ask. It fixed it when told to |
 | 2026-12-28 | Several features | qwen3.8:27b | Often goes back to old commits and old plans that are unrelated to the task. Loses focus and starts investigating other things | Wastes a lot of tokens. Visible in the thinking output in OpenCode |
 | 2026-12-28 | Several features | qwen3.8:27b | Believed something was wrong when it was not. Started searching through old commits and plans to find the cause | The rule against reading old plans has an exception for fault-tracing, so a false alarm was enough to bypass it. Wasted a lot of tokens |
+| 2026-12-28 | Documentation update task | qwen3-coder:30b | After completing a documentation update, continued running repetitive verification commands (git status, git diff, etc.) instead of stopping once completion was confirmed. This was unnecessary and wasted tokens. The agent should recognize when a task is clearly done and avoid redundant checks that don't add value. | This demonstrates the need to be more explicit about when to stop verification - if an agent has confirmed changes are committed and working, it should not continue with repetitive checks that don't add value |
 
 ## Model comparison
 

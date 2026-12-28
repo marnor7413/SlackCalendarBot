@@ -1,10 +1,12 @@
-# 0003 — Vertical slices refactor
+# 0003 — Vertical slices refactor and PR #8 docs
 
-Branch: `chore/vertical-slices` · Base: `origin/develop` @ `169044d` · Started: 2026-12-28
+Branch: `chore/vertical-slices` (PR #8) · Base: `origin/develop` @ `169044d` · Started: 2026-12-28
 
 ## Goal
 
 Combine Clean Architecture (project layout, unchanged) with vertical slices (folder grouping) in `AGENTS.md` and in the code layout. **Behavior must not change**: no C# namespace changes, no `using` changes, and test assertions stay identical.
+
+Also, added on the PR #8 branch after the code work (docs only — no code changes): update `README.md` per the requirement list, and create `docs/evaluation.md` with the user-supplied verbatim content (no agent-authored assessments). No IP addresses, host names, user names, email addresses or calendar ids in either file. This work was previously recorded as a separate plan file (former 0004, deleted 2026-12-28) and consolidated into this file.
 
 ## Constraints
 
@@ -64,9 +66,19 @@ Consumer rewiring: `Program.cs` (2 → 5 imports), both endpoint files (drop `Us
 - [x] **Phase 7 — Slice namespaces everywhere and move the single-consumer views.** Apply the type-namespace changes and `git mv` of the three views above, and rewire the 5 consumer files' `using`s. One atomic edit set (all-or-nothing to compile). Verification: build 0 warnings; 35/35 tests pass; `dotnet format --verify-no-changes` clean; `Host/Calendars/` directory gone; zero `Application.UseCases` / `Host.Calendars` references left in the repo.
 - [x] **Phase 8 — Push and advance PR #8.** Verification: branch pushed, PR #8 head advances beyond `d2d9a04`, working tree clean.
 
+### Phases 9–12 — README update and evaluation journal
+
+Docs only, added on the PR #8 branch after the code work (formerly recorded as 0004, consolidated in 2026-12-28).
+
+- [x] **Phase 9 — Verify README claims against code.** Cross-check the README's config keys, required flags, defaults, endpoints, JSON shapes and OAuth scopes against the repo (`CalendarOptions`, `ValidateOnStart`, `McpCalendarClient`, endpoints, `Program.cs`), confirm that no authentication is registered anywhere, and confirm the `list_events` default page size (100) from Google's MCP tool reference. Verification: all remaining claims confirmed accurate in code; one finding resolved — the bot sends no `pageSize`/`pageToken` and ignores `nextPageToken`, so `GET /events` returns the first page only (at most 100 events).
+- [x] **Phase 10 — Update `README.md`.** Add "Why this project exists" after the introduction (housing association, agentic-coding evaluation goal, setup: OpenCode in a Proxmox VM, Ollama on an RTX 5090 (32 GB), `qwen3.8:27b` with 64000 tokens, link to `docs/evaluation.md`); add the missing required `Calendar:CalendarId` to both configuration examples; state the first-100-events behaviour explicitly; extend the sign-in text (browser needed, token directory copied into containers, protect it like a password); add an Authentication subsection (no auth, trusted-network warning); link `AGENTS.md` and `docs/business-rules/README.md`. Leave all other content unchanged. Verification: diff review shows only the required changes and nothing else modified; grep finds no IPs, emails or private addresses; both examples contain all four required keys.
+- [x] **Phase 11 — Create `docs/evaluation.md`.** Exactly the user-supplied text: the six questions, the four pre-filled Actions rows (empty "Did it help?" column), the empty Observations / Model comparison / Instructions reflected tables, and the six empty Conclusions headings. No agent-authored content. Verification: line-by-line comparison against the user's spec — 62/62 lines identical, nothing added or removed.
+- [x] **Phase 12 — Gates, commit, push.** Verification: `dotnet build --no-restore` with 0 warnings; `dotnet test --no-build` 35/35 pass; `dotnet format --verify-no-changes` clean; a `docs:` commit with a subject of at most 50 characters pushed to `chore/vertical-slices`, advancing PR #8.
+
 ## Status
 
-- Last completed: **Phase 8 — complete.** Phase 7 applied slice namespaces across Application and Host and moved the three single-consumer views into their slices (`f6924d7`); push advanced PR #8. Awaiting review/merge by the repository owner.
-- Definition of done: build 0 warnings, tests pass (35), `dotnet format --verify-no-changes` clean, dependencies still point inwards, nothing extraneous in the diff.
+- Last completed: **Phase 12 — complete.** Phases 1–8: vertical-slice refactor — Phase 7 applied slice namespaces across Application and Host and moved the three single-consumer views into their slices (`f6924d7`); push advanced PR #8. Phases 9–12: `README.md` updated and `docs/evaluation.md` created with the user-supplied content; the docs commit is pushed to `chore/vertical-slices`, advancing PR #8.
+- Discrepancies found: both configuration examples omitted the required `Calendar:CalendarId` (the user-secrets example also omitted `Calendar:McpEndpoint`); the old README said sign-in is triggered by the first `GET /calendars`, while any authorized call to either endpoint can trigger it. Both fixed in the updated README.
+- Definition of done: build 0 warnings, tests pass (35), `dotnet format --verify-no-changes` clean, dependencies still point inwards, nothing extraneous in the diff; for the docs phases: docs-only diff, no private identifiers in either file.
 - Next step: **awaiting review/merge by the repository owner** (not merged per working rules).
 - Open questions: none
