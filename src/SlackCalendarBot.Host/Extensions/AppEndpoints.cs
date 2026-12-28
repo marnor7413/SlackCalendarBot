@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using SlackCalendarBot.Application.UseCases;
 using SlackCalendarBot.Host.Calendars;
+using SlackCalendarBot.Infrastructure.Calendars;
 
 namespace SlackCalendarBot.Host.Extensions;
 
@@ -34,6 +36,24 @@ public static class AppEndpoints
             {
                 return Results.Problem(
                     title: "The calendars could not be listed",
+                    detail: ex.Message,
+                    statusCode: StatusCodes.Status500InternalServerError);
+            }
+        });
+
+        endpoints.MapGet("/events", async ([FromServices] ListUpcomingEvents listUpcomingEvents, [FromServices] IOptions<CalendarOptions> calendarOptions, CancellationToken cancellationToken) =>
+        {
+            var options = calendarOptions.Value;
+
+            try
+            {
+                var events = await listUpcomingEvents.ExecuteAsync(options.CalendarId, options.DaysAhead, options.TimeZone, cancellationToken);
+                return Results.Json(events.Select(calendarEvent => EventView.From(calendarEvent)));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Results.Problem(
+                    title: "The events could not be listed",
                     detail: ex.Message,
                     statusCode: StatusCodes.Status500InternalServerError);
             }

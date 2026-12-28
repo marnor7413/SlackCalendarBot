@@ -66,9 +66,13 @@ Known behavior change: an app without `Calendar:CalendarId` set no longer starts
 
 Goal: `GET /events` in `AppEndpoints.MapCalendarEndpoints` — reads `CalendarId`/`DaysAhead`/`TimeZone` from options, calls the use case, maps to `EventView`, same `InvalidOperationException` → 500 `ProblemDetails` pattern. Register `ListUpcomingEvents` scoped in `Program.cs`. `appsettings.json` gains `"CalendarId": ""`. README documents the endpoint, the two new/changed settings, and the 100-event first-page limitation.
 
-Files: `src/SlackCalendarBot.Host/Extensions/AppEndpoints.cs`, `src/SlackCalendarBot.Host/Calendars/EventView.cs` (new), `Program.cs`, `appsettings.json`, `README.md`.
+Files: `src/SlackCalendarBot.Host/Extensions/AppEndpoints.cs`, `src/SlackCalendarBot.Host/Calendars/EventView.cs` + `EventTimeView.cs` (new), `Program.cs`, `appsettings.json`, `README.md`.
 
-- [ ] Verify: `dotnet build --no-restore` clean; `dotnet test --no-build` all pass; `dotnet format --verify-no-changes` passes; `dotnet run` on this machine fails fast with the startup error naming `Calendar:CalendarId` (proves the fail-fast path without Google).
+Implementation note: `Program.cs` also registers `TimeProvider` (`AddSingleton(TimeProvider.System)`) — .NET removes the implicit registration, and this is the first service that injects it. The `dotnet run` fail-fast check surfaced this as a startup crash before the options error; without the check the bug would only have appeared on the first real `GET /events` call.
+
+- [x] Verify: `dotnet build --no-restore` clean (0 warnings); `dotnet test --no-build` all pass (35/35); `dotnet format --verify-no-changes` passes; `dotnet run` on this machine fails fast with the startup error naming `Calendar:CalendarId` (proves the fail-fast path without Google).
+
+Implementation note: `StatusName` in `EventView` needed a throwing default arm — C# 14 flags a switch expression over an enum as not exhaustive (CS8524) even when every named member is covered; the `_ => throw` arm satisfies the AGENTS.md "defaults must throw" rule and silences the warning.
 
 ### 5. Live round-trip (Martin) + pull request
 
@@ -86,6 +90,6 @@ Goal: Martin sets `Calendar:CalendarId` (e.g. `marnor.onegroup@gmail.com` or the
 
 ## Status
 
-- Last completed phase: 3 — `CalendarOptions.CalendarId` (required) + `DaysAhead` (default 30, ≥ 1) with startup validation; 35/35 tests green. Since phase 2: endpoint registrations extracted to `Host/Extensions/AppEndpoints.cs`, `Program.cs` reduced to composition root + two map calls.
-- Next step: phase 4 — `GET /events` endpoint in `AppEndpoints.MapCalendarEndpoints`, `EventView`, DI registration, `CalendarId` in `appsettings.json`, README.
+- Last completed phase: 4 — `GET /events` endpoint, `EventView`/`EventTimeView`, `ListUpcomingEvents` registered with `TimeProvider.System` in the composition root, `CalendarId`/`DaysAhead` in `appsettings.json`, README updated; `dotnet run` verified to fail fast naming `Calendar:CalendarId`. Gate green: 0 warnings, 35/35 tests, format clean.
+- Next step: phase 5 — live round-trip on Martin's machine (set `Calendar:CalendarId` + client secret, hit `GET /events`, compare the real `list_events` response against `EventListParser`; fix parser in a new commit if it differs), then `gh pr create --base develop`.
 - Open questions: none.
