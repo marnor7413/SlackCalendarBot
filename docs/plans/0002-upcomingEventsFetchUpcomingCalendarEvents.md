@@ -13,6 +13,8 @@ Fetch upcoming events from the calendar configured under `Calendar:CalendarId` u
 - All-day events: `EventTime(date, Time = null, TimeZone = null)` — `DateOnly` only, no time zone.
 - Timed events: `EventTime(date, time, IANA time zone)` from the entry's `timeZone`, falling back to `Calendar:TimeZone`. Never a UTC offset, never the server time zone.
 - Application stays package-free: the Host reads `CalendarOptions` and passes plain values to the use case (no `IOptions<T>` in Application).
+- Phase 2 (port + use case) and phase 4 (MCP client + parser) are **merged into one phase**: the new port member breaks the `McpCalendarClient` compiland until the implementation lands, so they must be added together.
+- Zone conversion uses the BCL (`TimeZoneInfo.FindSystemTimeZoneById` + `TimeZoneInfo.ConvertTime`) — IANA ids work natively on .NET on Linux; no package needed. Invalid zone → `InvalidTimeZoneException` → rethrown as `InvalidOperationException` → clean 500.
 
 ## Domain shape
 
@@ -34,13 +36,19 @@ Files: `src/SlackCalendarBot.Domain/Events/EventStatus.cs`, `EventTime.cs`, `Cal
 
 - [x] Verify: `dotnet build --no-restore` clean; `dotnet format --verify-no-changes` passes.
 
-### 2. Application port + use case
+### 2. Port + use case + `list_events` client + parser (merged)
 
-Goal: `ICalendarClient.ListUpcomingEventsAsync(string calendarId, DateTimeOffset startUtc, DateTimeOffset endUtc, string timeZone, CancellationToken)`; use case `ListUpcomingEvents` (injects `TimeProvider`; window `now → now + daysAhead`; passes calendar id / horizon / zone through).
+Goal: `ICalendarClient.ListUpcomingEventsAsync(string calendarId, DateTimeOffset startUtc, DateTimeOffset endUtc, string timeZone, CancellationToken)`; use case `ListUpcomingEvents` (injects `TimeProvider`; window `now → now + daysAhead`; passes calendar id / horizon / zone through). `McpCalendarClient.ListUpcomingEventsAsync` converts the UTC window to local date-time strings in the given IANA zone (`TimeZoneInfo`, BCL) and calls the `list_events` tool with `calendarId`, `startTime`, `endTime`, `timeZone`. The shared "token → transport → `CallToolAsync`" sequence is extracted into one private helper used by both methods. New `EventListParser` maps `events[]` → `CalendarEvent`:
 
-Files: `src/SlackCalendarBot.Application/Ports/ICalendarClient.cs`, `src/SlackCalendarBot.Application/UseCases/ListUpcomingEvents.cs`, `tests/SlackCalendarBot.Application.Tests/ListUpcomingEventsTests.cs` (fake-TimeProvider `TimeProvider`, NSubstitute `ICalendarClient`: window math, argument fidelity, pass-through).
+- `{ date }` → all-day `EventTime(DateOnly, null, null)`
+- `{ dateTime, timeZone? }` → `DateOnly` + `TimeOnly` read from the entry's local fields + IANA zone from the entry, else the default-zone fallback
+- `status` missing → `Confirmed`; unknown → entry skipped (same skip-unmappable-entry pattern as `CalendarListParser`)
+- no `events` array / invalid JSON → `InvalidOperationException`
+- invalid `timeZone` at call time → `InvalidOperationException` (endpoint turns it into a clean 500)
 
-- [ ] Verify: `dotnet build --no-restore` clean; `dotnet test --no-build` all pass (new + existing); `dotnet format --verify-no-changes` passes.
+Files: `src/SlackCalendarBot.Application/Ports/ICalendarClient.cs`, `src/SlackCalendarBot.Application/UseCases/ListUpcomingEvents.cs`, `tests/SlackCalendarBot.Application.Tests/ListUpcomingEventsTests.cs` (faked TimeProvider; NSubstitute `ICalendarClient`: window math, argument fidelity), `src/SlackCalendarBot.Infrastructure/Calendars/EventListParser.cs`, `McpCalendarClient.cs`, `tests/SlackCalendarBot.Infrastructure.Tests/EventListParserTests.cs` (all-day; timed with offset; timed without offset → fallback zone; empty `timeZone` → fallback; status variants incl. unknown skipped; bad entries skipped; missing `events` throws; empty array; invalid JSON throws).
+
+- [x] Verify: `dotnet build --no-restore` clean; `dotnet test --no-build` all pass (new + existing); `dotnet format --verify-no-changes` passes.
 
 ### 3. Options: `CalendarId` + `DaysAhead`
 
@@ -52,21 +60,7 @@ Known behavior change: an app without `Calendar:CalendarId` set no longer starts
 
 - [ ] Verify: `dotnet build --no-restore` clean; `dotnet test --no-build` all pass; `dotnet format --verify-no-changes` passes.
 
-### 4. Infrastructure: `list_events` client + parser
-
-Goal: `McpCalendarClient.ListUpcomingEventsAsync` converts the UTC window to local strings in the given IANA zone (`.ToTimeSpecificTimezone`) and calls the `list_events` tool with `calendarId`, `startTime`, `endTime`, `timeZone`. Shared "token → transport → CallToolAsync" sequence extracted into one private helper used by both methods. New `EventListParser` maps `events[]` → `CalendarEvent`:
-
-- `{ date }` → all-day `EventTime(DateOnly, null, null)`
-- `{ dateTime, timeZone? }` → `DateOnly` + `TimeOnly` + IANA zone from the entry, else `Calendar:TimeZone` fallback
-- `status` missing → `Confirmed`; unknown → entry skipped (same skip-unmappable-entry pattern as `CalendarListParser`)
-- no `events` array / invalid JSON → `InvalidOperationException`
-- invalid `timeZone` at call time → `InvalidOperationException` (endpoint turns it into a clean 500)
-
-Files: `src/SlackCalendarBot.Infrastructure/Calendars/EventListParser.cs`, `McpCalendarClient.cs`, test: `tests/SlackCalendarBot.Infrastructure.Tests/EventListParserTests.cs` (all-day; timed with offset; timed without offset → fallback zone; status variants incl. unknown skipped; bad entries skipped; missing `events` throws; invalid JSON throws).
-
-- [ ] Verify: `dotnet build --no-restore` clean; `dotnet test --no-build` all pass; `dotnet format --verify-no-changes` passes.
-
-### 5. Endpoint, configuration, docs
+### 4. Endpoint, configuration, docs
 
 Goal: `GET /events` in `Program.cs` — reads `CalendarId`/`DaysAhead`/`TimeZone` from options, calls the use case, maps to `EventView`, same `InvalidOperationException` → 500 `ProblemDetails` pattern. Register `ListUpcomingEvents` scoped. `appsettings.json` gains `"CalendarId": ""`. README documents the endpoint, the two new/changed settings, and the 100-event first-page limitation.
 
@@ -74,7 +68,7 @@ Files: `src/SlackCalendarBot.Host/Program.cs`, `src/SlackCalendarBot.Host/Calend
 
 - [ ] Verify: `dotnet build --no-restore` clean; `dotnet test --no-build` all pass; `dotnet format --verify-no-changes` passes; `dotnet run` on this machine fails fast with the startup error naming `Calendar:CalendarId` (proves the fail-fast path without Google).
 
-### 6. Live round-trip (Martin) + pull request
+### 5. Live round-trip (Martin) + pull request
 
 Goal: Martin sets `Calendar:CalendarId` (e.g. `marnor.onegroup@gmail.com` or the holiday-calendar id) + client secret on his machine, runs the app, calls `GET /events`, compares the real `list_events` response against `EventListParser`. If the real format differs, fix the parser (+ tests) in a new commit on this branch.
 
@@ -85,10 +79,10 @@ Goal: Martin sets `Calendar:CalendarId` (e.g. `marnor.onegroup@gmail.com` or the
 - `test.runner` in `global.json` is `Microsoft.Testing.Platform` — no VSTest-specific flags for `dotnet test`.
 - `McpCalendarClient` keeps the approved per-call sequence (token fetch + fresh MCP client per call) — see plan 0001, phase 7.
 - MCP `list_events` reference: https://developers.google.com/workspace/calendar/api/v3/reference/mcp/tools_list/list_events — input `calendarId`, `startTime`, `endTime` (local, no offset), `timeZone` (IANA), defaults `pageSize 100`.
-- Exact response shape will be confirmed in phase 6; parser is written against the documented format and unit-tested offline.
+- Exact response shape will be confirmed in phase 5; parser is written against the documented format and unit-tested offline.
 
 ## Status
 
-- Last completed phase: 1 — domain event model (records `EventStatus`, `EventTime`, `CalendarEvent` in `Domain/Events`, commit `ce7dc7a`).
-- Next step: phase 2 — application port + use case.
+- Last completed phase: 2 — port + use case + `list_events` client + `EventListParser` (merged phase; all 32 tests green).
+- Next step: phase 3 — `CalendarOptions.CalendarId` + `DaysAhead` with startup validation.
 - Open questions: none.
