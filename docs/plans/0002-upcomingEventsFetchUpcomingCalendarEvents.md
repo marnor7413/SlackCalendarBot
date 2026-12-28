@@ -54,11 +54,13 @@ Files: `src/SlackCalendarBot.Application/Ports/ICalendarClient.cs`, `src/SlackCa
 
 Goal: `CalendarOptions.CalendarId` (new required key via `MissingRequiredKeys()` → startup error naming `Calendar:CalendarId`) and `CalendarOptions.DaysAhead` (default 30, must be ≥ 1, same `PostConfigure` validation mechanism).
 
-Files: `src/SlackCalendarBot.Infrastructure/Calendars/CalendarOptions.cs`, `tests/SlackCalendarBot.Infrastructure.Tests/CalendarOptionsTests.cs` (missing `CalendarId` reported; `DaysAhead = 0` rejected).
+Files: `src/SlackCalendarBot.Infrastructure/Calendars/CalendarOptions.cs`, `ServiceCollectionExtensions.cs` (`PostConfigure`), `tests/SlackCalendarBot.Infrastructure.Tests/CalendarOptionsTests.cs` (missing `CalendarId` reported; `DaysAhead = 0` rejected).
+
+Implementation: `CalendarId` joins `MissingRequiredKeys()`; `DaysAhead` (default 30, constant `MinDaysAhead = 1`) validated via a `DaysAheadIsValid` property checked in the existing `PostConfigure` block — invalid value fails startup with a message naming `Calendar:DaysAhead`.
 
 Known behavior change: an app without `Calendar:CalendarId` set no longer starts (deliberate).
 
-- [ ] Verify: `dotnet build --no-restore` clean; `dotnet test --no-build` all pass; `dotnet format --verify-no-changes` passes.
+- [x] Verify: `dotnet build --no-restore` clean; `dotnet test --no-build` all pass (35/35); `dotnet format --verify-no-changes` passes.
 
 ### 4. Endpoint, configuration, docs
 
@@ -84,6 +86,6 @@ Goal: Martin sets `Calendar:CalendarId` (e.g. `marnor.onegroup@gmail.com` or the
 
 ## Status
 
-- Last completed phase: 2 — port + use case + `list_events` client + `EventListParser` (merged phase; all 32 tests green). Since then: endpoint registrations extracted to `Host/Extensions/AppEndpoints.cs`, `Program.cs` reduced to composition root + two map calls.
-- Next step: phase 3 — `CalendarOptions.CalendarId` + `DaysAhead` with startup validation.
+- Last completed phase: 3 — `CalendarOptions.CalendarId` (required) + `DaysAhead` (default 30, ≥ 1) with startup validation; 35/35 tests green. Since phase 2: endpoint registrations extracted to `Host/Extensions/AppEndpoints.cs`, `Program.cs` reduced to composition root + two map calls.
+- Next step: phase 4 — `GET /events` endpoint in `AppEndpoints.MapCalendarEndpoints`, `EventView`, DI registration, `CalendarId` in `appsettings.json`, README.
 - Open questions: none.
