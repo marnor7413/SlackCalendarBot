@@ -34,10 +34,11 @@ Answers question 4. One row at a time, written while the agent works.
 
 ## Model comparison
 
-Answers question 3. Same task, same start commit and same prompt for both
-models.
+Answers question 3. Impressions from switching between the models during
+normal work, not a controlled test. The tasks differ, so the conclusion is a
+judgement based on several rows, not on a single one.
 
-| Task | Start commit | Model | Result | Differences |
+| Date | Task | Model | Why this model or why I switched | Impression |
 |---|---|---|---|---|
 
 ## Instructions reflected in the code
