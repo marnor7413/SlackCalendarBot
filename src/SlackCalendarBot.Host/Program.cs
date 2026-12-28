@@ -1,5 +1,8 @@
-﻿using SlackCalendarBot.Application.UseCases;
+﻿using SlackCalendarBot.Application.Features.ListCalendars;
+using SlackCalendarBot.Application.Features.ListUpcomingEvents;
 using SlackCalendarBot.Host.Extensions;
+using SlackCalendarBot.Host.Features.ListCalendars;
+using SlackCalendarBot.Host.Features.ListUpcomingEvents;
 using SlackCalendarBot.Infrastructure.Calendars;
 
 var builder = WebApplication.CreateBuilder(args);

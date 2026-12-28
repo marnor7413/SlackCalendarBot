@@ -1,10 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
-using SlackCalendarBot.Application.UseCases;
-using SlackCalendarBot.Host.Calendars;
 using SlackCalendarBot.Infrastructure.Calendars;
 
-namespace SlackCalendarBot.Host.Extensions;
+namespace SlackCalendarBot.Host.Features.ListUpcomingEvents;
 
 /// <summary>
 /// Endpoint registrations for the list-upcoming-events use case.
@@ -16,7 +14,9 @@ public static class ListUpcomingEventsEndpoints
     /// </summary>
     public static IEndpointRouteBuilder MapListUpcomingEventsEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapGet("/events", async ([FromServices] ListUpcomingEvents listUpcomingEvents, [FromServices] IOptions<CalendarOptions> calendarOptions, CancellationToken cancellationToken) =>
+        // The qualified name keeps the cross-project slice reference explicit: the simple name
+        // "ListUpcomingEvents" resolves to this namespace's parent member before any using is consulted.
+        endpoints.MapGet("/events", async ([FromServices] SlackCalendarBot.Application.Features.ListUpcomingEvents.ListUpcomingEvents listUpcomingEvents, [FromServices] IOptions<CalendarOptions> calendarOptions, CancellationToken cancellationToken) =>
         {
             var options = calendarOptions.Value;
             try

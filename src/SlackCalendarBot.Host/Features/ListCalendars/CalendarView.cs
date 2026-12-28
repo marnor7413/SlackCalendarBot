@@ -1,6 +1,6 @@
 using SlackCalendarBot.Domain.Calendars;
 
-namespace SlackCalendarBot.Host.Calendars;
+namespace SlackCalendarBot.Host.Features.ListCalendars;
 
 /// <summary>
 /// Public representation of a calendar, returned by the <c>GET /calendars</c> endpoint.

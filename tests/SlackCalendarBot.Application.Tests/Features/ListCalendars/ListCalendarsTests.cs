@@ -1,6 +1,6 @@
 using NSubstitute;
+using SlackCalendarBot.Application.Features.ListCalendars;
 using SlackCalendarBot.Application.Ports;
-using SlackCalendarBot.Application.UseCases;
 using SlackCalendarBot.Domain.Calendars;
 using Xunit;
 

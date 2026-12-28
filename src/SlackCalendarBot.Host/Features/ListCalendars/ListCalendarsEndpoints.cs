@@ -1,8 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
-using SlackCalendarBot.Application.UseCases;
-using SlackCalendarBot.Host.Calendars;
 
-namespace SlackCalendarBot.Host.Extensions;
+namespace SlackCalendarBot.Host.Features.ListCalendars;
 
 /// <summary>
 /// Endpoint registrations for the list-calendars use case.
@@ -14,7 +12,9 @@ public static class ListCalendarsEndpoints
     /// </summary>
     public static IEndpointRouteBuilder MapListCalendarsEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapGet("/calendars", async ([FromServices] ListCalendars listCalendars, CancellationToken cancellationToken) =>
+        // The qualified name keeps the cross-project slice reference explicit: the simple name
+        // "ListCalendars" resolves to this namespace's parent member before any using is consulted.
+        endpoints.MapGet("/calendars", async ([FromServices] SlackCalendarBot.Application.Features.ListCalendars.ListCalendars listCalendars, CancellationToken cancellationToken) =>
         {
             try
             {
