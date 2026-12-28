@@ -1,9 +1,9 @@
 namespace SlackCalendarBot.Host.Extensions;
 
 /// <summary>
-/// Endpoint registrations that do not belong to a single use-case slice.
+/// Endpoint registrations that are not part of a use-case slice.
 /// </summary>
-public static class AppEndpoints
+public static class HealthEndpoints
 {
     /// <summary>
     /// Maps the health-check route used to probe that the bot is alive.
