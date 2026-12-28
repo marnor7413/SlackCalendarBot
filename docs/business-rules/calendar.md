@@ -16,12 +16,6 @@ Reading and creating calendar events.
 - Rule: The bot never shares the calendar or invites people to it.
 - Why: The owner manages sharing manually.
 
-### CAL-003: Events can be created outside the bot
-- Status: Active
-- Added: 2026-12-28
-- Rule: People can also add events directly in the calendar, for example from their phones. The bot treats these events the same as events it has created.
-- Why: The calendar is shared, and Slack is not the only way to add events.
-
 ### CAL-005: Members can ask about events
 - Status: Active
 - Added: 2026-12-28
@@ -65,3 +59,12 @@ Reading and creating calendar events.
 - Why: Some events, such as the annual general meeting, require registration.
 
 ## Retired rules
+
+### CAL-003: Events can be created outside the bot
+- Status: Retired
+- Added: 2026-12-28
+- Rule: People can also add events directly in the calendar, for example from their phones. The bot treats these events the same as events it has created.
+- Why: The calendar is shared, and Slack is not the only way to add events.
+- Retired: 2026-12-28
+- Reason: The calendar is locked to bot-only changes. If members edit it directly in Google it causes permission problems — in particular, the owner has to confirm every deleted event. With the calendar owned by the owner, Google's permission handling is simpler.
+- Note: The premise (Google permission problems) will be verified by the owner. If it proves not to be true, this rule will be re-activated.
