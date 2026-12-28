@@ -76,6 +76,7 @@ Goal: Martin sets `Calendar:CalendarId` (e.g. `marnor.onegroup@gmail.com` or the
 
 ## Notes
 
+- Endpoint registrations live in extension classes under `src/SlackCalendarBot.Host/Extensions/` (`HealthEndpoints.MapHealthEndpoints`, `CalendarEndpoints.MapCalendarEndpoints`) — moved out of `Program.cs` before phase 3, at the user's request. New endpoints (e.g. `GET /events` in phase 4) go in `CalendarEndpoints`.
 - `test.runner` in `global.json` is `Microsoft.Testing.Platform` — no VSTest-specific flags for `dotnet test`.
 - `McpCalendarClient` keeps the approved per-call sequence (token fetch + fresh MCP client per call) — see plan 0001, phase 7.
 - MCP `list_events` reference: https://developers.google.com/workspace/calendar/api/v3/reference/mcp/tools_list/list_events — input `calendarId`, `startTime`, `endTime` (local, no offset), `timeZone` (IANA), defaults `pageSize 100`.
@@ -83,6 +84,6 @@ Goal: Martin sets `Calendar:CalendarId` (e.g. `marnor.onegroup@gmail.com` or the
 
 ## Status
 
-- Last completed phase: 2 — port + use case + `list_events` client + `EventListParser` (merged phase; all 32 tests green).
+- Last completed phase: 2 — port + use case + `list_events` client + `EventListParser` (merged phase; all 32 tests green). Since then: endpoint registrations extracted to `Host/Extensions/` (`HealthEndpoints`, `CalendarEndpoints`), `Program.cs` reduced to composition root + two map calls.
 - Next step: phase 3 — `CalendarOptions.CalendarId` + `DaysAhead` with startup validation.
 - Open questions: none.
