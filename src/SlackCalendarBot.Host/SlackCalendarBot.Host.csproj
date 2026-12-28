@@ -1,12 +1,12 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+	
+	<PropertyGroup>
+		<UserSecretsId>4a39739d-2ac6-4191-9836-635be2d4f341</UserSecretsId>
+	</PropertyGroup>
 
-  <PropertyGroup>
-    <OutputType>Exe</OutputType>
-  </PropertyGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\SlackCalendarBot.Application\SlackCalendarBot.Application.csproj" />
-    <ProjectReference Include="..\SlackCalendarBot.Infrastructure\SlackCalendarBot.Infrastructure.csproj" />
-  </ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\SlackCalendarBot.Application\SlackCalendarBot.Application.csproj" />
+		<ProjectReference Include="..\SlackCalendarBot.Infrastructure\SlackCalendarBot.Infrastructure.csproj" />
+	</ItemGroup>
 
 </Project>

@@ -425,5 +425,10 @@ FodyWeavers.xsd
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
 
+# Google Calendar OAuth secret and token store
+client_secret*.json
+token.json
+tokens/
+
 # Local working files
 docs/plans/
