@@ -59,14 +59,14 @@ The user chose **sliced namespaces everywhere** in Application and Host. Rule: e
 | `EventView` | `Host/Calendars/` → `Host/Features/ListUpcomingEvents/` | `…Host.Calendars` → `…Host.Features.ListUpcomingEvents` |
 | `EventTimeView` | `Host/Calendars/` → `Host/Features/ListUpcomingEvents/` | `…Host.Calendars` → `…Host.Features.ListUpcomingEvents` |
 
-Consumer `using` rewiring (5 files): `Program.cs` (1 + 1 → 5 imports), both endpoint files (`UseCases` → `Features.<slice>`, drop `Host.Calendars` since the views land in the endpoint's own namespace), both Application test files (`UseCases` → `Features.<slice>`). 10 files total (2 Application, 3 views, 2 endpoints, `Program.cs`, 2 tests). `Host/Calendars/` becomes empty and is deleted.
+Consumer rewiring: `Program.cs` (2 → 5 imports), both endpoint files (drop `UseCases` *and* `Host.Calendars`), both Application test files (`UseCases` → `Features.<slice>`). **C# name-resolution note (discovered while implementing):** inside `…Host.Features.ListCalendars` / `…Host.Features.ListUpcomingEvents` the simple names `ListCalendars` / `ListUpcomingEvents` (the Application use-case types) resolve to the *namespace member* of the enclosing `…Host.Features` scope before any `using` is consulted (CS0118). So the two `[FromServices]` parameter sites use the fully qualified `SlackCalendarBot.Application.Features.<slice>.<slice>` type instead of a `using`. 10 files total (2 Application, 3 views, 2 endpoints, `Program.cs`, 2 tests). `Host/Calendars/` becomes empty and is deleted.
 
-- [ ] **Phase 7 — Slice namespaces everywhere and move the single-consumer views.** Apply the type-namespace changes and `git mv` of the three views above, and rewire the 5 consumer files' `using`s. One atomic edit set (all-or-nothing to compile). Verification: build 0 warnings; 35/35 tests pass; `dotnet format --verify-no-changes` clean; `Host/Calendars/` directory gone; zero `Application.UseCases` / `Host.Calendars` references left in the repo.
-- [ ] **Phase 8 — Push and advance PR #8.** Verification: branch pushed, PR #8 head advances beyond `d2d9a04`, working tree clean.
+- [x] **Phase 7 — Slice namespaces everywhere and move the single-consumer views.** Apply the type-namespace changes and `git mv` of the three views above, and rewire the 5 consumer files' `using`s. One atomic edit set (all-or-nothing to compile). Verification: build 0 warnings; 35/35 tests pass; `dotnet format --verify-no-changes` clean; `Host/Calendars/` directory gone; zero `Application.UseCases` / `Host.Calendars` references left in the repo.
+- [x] **Phase 8 — Push and advance PR #8.** Verification: branch pushed, PR #8 head advances beyond `d2d9a04`, working tree clean.
 
 ## Status
 
-- Last completed: **Phase 6 — complete.** `AppEndpoints` renamed to `HealthEndpoints` (file + class). PR #8 open against `develop`, awaiting review/merge by the repository owner.
+- Last completed: **Phase 8 — complete.** Phase 7 applied slice namespaces across Application and Host and moved the three single-consumer views into their slices (`f6924d7`); push advanced PR #8. Awaiting review/merge by the repository owner.
 - Definition of done: build 0 warnings, tests pass (35), `dotnet format --verify-no-changes` clean, dependencies still point inwards, nothing extraneous in the diff.
-- Next step: **Phase 7 approved (2026-12-28)** — slice namespaces everywhere and move the three single-consumer Host views into their slices, on this branch (PR #8 is not merged yet, so the slices it targets do not exist on `develop`).
+- Next step: **awaiting review/merge by the repository owner** (not merged per working rules).
 - Open questions: none
