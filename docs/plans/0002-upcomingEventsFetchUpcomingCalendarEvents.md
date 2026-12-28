@@ -32,7 +32,7 @@ Goal: `EventStatus`, `EventTime`, `CalendarEvent` records in `src/SlackCalendarB
 
 Files: `src/SlackCalendarBot.Domain/Events/EventStatus.cs`, `EventTime.cs`, `CalendarEvent.cs`.
 
-- [ ] Verify: `dotnet build --no-restore` clean; `dotnet format --verify-no-changes` passes.
+- [x] Verify: `dotnet build --no-restore` clean; `dotnet format --verify-no-changes` passes.
 
 ### 2. Application port + use case
 
@@ -89,6 +89,6 @@ Goal: Martin sets `Calendar:CalendarId` (e.g. `marnor.onegroup@gmail.com` or the
 
 ## Status
 
-- Last completed phase: none (plan created, branch `feat/upcoming-events` opened from `origin/develop`).
-- Next step: phase 1 — domain event model.
+- Last completed phase: 1 — domain event model (records `EventStatus`, `EventTime`, `CalendarEvent` in `Domain/Events`, commit `ce7dc7a`).
+- Next step: phase 2 — application port + use case.
 - Open questions: none.
