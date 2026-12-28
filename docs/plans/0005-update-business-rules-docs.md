@@ -7,8 +7,8 @@ other changes. All dates use 2026-12-28.
 
 ## Status
 
-- Last completed: Phase 1 (calendar.md)
-- Next step: Phase 2 (announcements.md)
+- Last completed: Phase 2 (announcements.md)
+- Next step: Phase 3 (README.md index check)
 - Open questions: none
 
 ## Phases
@@ -17,7 +17,7 @@ other changes. All dates use 2026-12-28.
       `Added: 2026-12-28`, exact text provided.
       Verify: all 7 rules appear under `## Current rules`, between CAL-003 and
       `## Retired rules`, correct format and text.
-- [ ] **Phase 2 — announcements.md:** add ANN-002…ANN-007 (Active) and
+- [x] **Phase 2 — announcements.md:** add ANN-002…ANN-007 (Active) and
       ANN-008 (Proposed), `Added: 2026-12-28`.
       Verify: all 7 rules appear after ANN-001 and before `## Retired rules`;
       ANN-008 shows `Status: Proposed`.
