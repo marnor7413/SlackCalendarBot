@@ -56,7 +56,13 @@ The configuration holds paths and urls only — never the client secret itself; 
 ## Running
 
 ```sh
-dotnet run --project src/SlackCalendarBot.Host   # listens on http://localhost:5000
+dotnet run --project src/SlackCalendarBot.Host   # via launchSettings.json: https://localhost:49786, http://localhost:49787
+```
+
+Local ports come from `src/SlackCalendarBot.Host/Properties/launchSettings.json`; the `Now listening on:` console lines show the effective addresses. In other settings (containers, Kubernetes) the port is set through `ASPNETCORE_URLS`. For local checks use the http URL, e.g.:
+
+```sh
+curl http://localhost:49787/calendars
 ```
 
 | Endpoint | Response |
