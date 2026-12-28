@@ -14,13 +14,16 @@ public static class ServiceCollectionExtensions
             .Bind(configuration.GetSection(CalendarOptions.SectionName))
             .PostConfigure(options =>
             {
-                var missing = options.MissingRequiredKeys();
-                if (missing.Count > 0)
+                var errors = options.MissingRequiredKeys()
+                    .Select(key => $"Missing required setting 'Calendar:{key}'.")
+                    .ToList();
+                if (!options.DaysAheadIsValid)
                 {
-                    throw new OptionsValidationException(
-                        CalendarOptions.SectionName,
-                        typeof(CalendarOptions),
-                        missing.Select(key => $"Missing required setting 'Calendar:{key}'."));
+                    errors.Add($"Setting 'Calendar:DaysAhead' must be at least {CalendarOptions.MinDaysAhead}, but was {options.DaysAhead}.");
+                }
+                if (errors.Count > 0)
+                {
+                    throw new OptionsValidationException(CalendarOptions.SectionName, typeof(CalendarOptions), errors);
                 }
             })
             .ValidateOnStart();

@@ -1,7 +1,7 @@
 # SlackCalendarBot
 Slack bot that uses a self-hosted LLM to turn chat messages into Google Calendar events and announces events in Slack. Built with .NET as an experiment in agentic coding with OpenCode.
 
-Current state (walking skeleton): the host exposes `GET /calendars` and `GET /healthz` over HTTP and talks to Google Calendar through the Calendar MCP server. Slack integration, the LLM and event creation come in later iterations.
+Current state (walking skeleton): the host exposes `GET /calendars`, `GET /events` and `GET /healthz` over HTTP and talks to Google Calendar through the Calendar MCP server. Slack integration, the LLM and event creation come in later iterations.
 
 ## Repository layout
 
@@ -35,6 +35,8 @@ The host binds the `Calendar` configuration section:
 | `Calendar:TokenStorePath` | Yes | Directory where the cached Google OAuth token is stored |
 | `Calendar:McpEndpoint` | Yes | Url of the Google Calendar MCP endpoint, e.g. `https://calendarmcp.googleapis.com/mcp/v1` |
 | `Calendar:TimeZone` | No | IANA time zone used when a calendar does not declare its own (default `Europe/Stockholm`) |
+| `Calendar:CalendarId` | Yes | The single calendar read by `GET /events`, e.g. `primary` or a calendar id from `GET /calendars` |
+| `Calendar:DaysAhead` | No | How many days into the future `GET /events` reads (default `30`, minimum `1`) |
 
 Set them via environment variables (`__` separates sections, works locally and in Kubernetes):
 
@@ -69,6 +71,9 @@ curl http://localhost:49787/calendars
 |---|---|
 | `GET /healthz` | `200` (liveness probe for Kubernetes) |
 | `GET /calendars` | `200` with a JSON array of `{id, name, description, timeZone}`, or `500` with `ProblemDetails` |
+| `GET /events` | `200` with a JSON array of `{id, summary, description, location, status, start, end}` from `Calendar:CalendarId`, covering now until `Calendar:DaysAhead` days ahead (first 100 events per page, or `500` with `ProblemDetails`) |
+
+`start` and `end` of a **timed event** are `{date: "yyyy-MM-dd", time: "HH:mm", timeZone: "Europe/Stockholm"}` — local time plus the IANA time zone, because a UTC offset changes with daylight saving time. **All-day events** have only `{date: "yyyy-MM-dd"}`: no time, no time zone. `status` is `confirmed`, `tentative` or `cancelled`.
 
 The first successful `GET /calendars` opens the Google sign-in page in your browser; it asks for read access to the calendar list and read/write access to events (needed for the upcoming event creation). The token is cached under `Calendar:TokenStorePath` and reused on later runs.
 
