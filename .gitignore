@@ -429,6 +429,3 @@ FodyWeavers.xsd
 client_secret*.json
 token.json
 tokens/
-
-# Local working files
-docs/plans/
