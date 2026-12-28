@@ -5,10 +5,19 @@ using SlackCalendarBot.Host.Calendars;
 namespace SlackCalendarBot.Host.Extensions;
 
 /// <summary>
-/// Routes that expose the connected Google Calendar.
+/// Endpoint registrations for the bot's HTTP API.
 /// </summary>
-public static class CalendarEndpoints
+public static class AppEndpoints
 {
+    /// <summary>
+    /// Maps the health-check route used to probe that the bot is alive.
+    /// </summary>
+    public static IEndpointRouteBuilder MapHealthEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapGet("/healthz", () => Results.Ok());
+        return endpoints;
+    }
+
     /// <summary>
     /// Maps the calendar routes that read from Google Calendar through the Calendar MCP server.
     /// </summary>

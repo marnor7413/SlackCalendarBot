@@ -62,9 +62,9 @@ Known behavior change: an app without `Calendar:CalendarId` set no longer starts
 
 ### 4. Endpoint, configuration, docs
 
-Goal: `GET /events` in `Program.cs` — reads `CalendarId`/`DaysAhead`/`TimeZone` from options, calls the use case, maps to `EventView`, same `InvalidOperationException` → 500 `ProblemDetails` pattern. Register `ListUpcomingEvents` scoped. `appsettings.json` gains `"CalendarId": ""`. README documents the endpoint, the two new/changed settings, and the 100-event first-page limitation.
+Goal: `GET /events` in `AppEndpoints.MapCalendarEndpoints` — reads `CalendarId`/`DaysAhead`/`TimeZone` from options, calls the use case, maps to `EventView`, same `InvalidOperationException` → 500 `ProblemDetails` pattern. Register `ListUpcomingEvents` scoped in `Program.cs`. `appsettings.json` gains `"CalendarId": ""`. README documents the endpoint, the two new/changed settings, and the 100-event first-page limitation.
 
-Files: `src/SlackCalendarBot.Host/Program.cs`, `src/SlackCalendarBot.Host/Calendars/EventView.cs` (new), `appsettings.json`, `README.md`.
+Files: `src/SlackCalendarBot.Host/Extensions/AppEndpoints.cs`, `src/SlackCalendarBot.Host/Calendars/EventView.cs` (new), `Program.cs`, `appsettings.json`, `README.md`.
 
 - [ ] Verify: `dotnet build --no-restore` clean; `dotnet test --no-build` all pass; `dotnet format --verify-no-changes` passes; `dotnet run` on this machine fails fast with the startup error naming `Calendar:CalendarId` (proves the fail-fast path without Google).
 
@@ -76,7 +76,7 @@ Goal: Martin sets `Calendar:CalendarId` (e.g. `marnor.onegroup@gmail.com` or the
 
 ## Notes
 
-- Endpoint registrations live in extension classes under `src/SlackCalendarBot.Host/Extensions/` (`HealthEndpoints.MapHealthEndpoints`, `CalendarEndpoints.MapCalendarEndpoints`) — moved out of `Program.cs` before phase 3, at the user's request. New endpoints (e.g. `GET /events` in phase 4) go in `CalendarEndpoints`.
+- Endpoint registrations live in `AppEndpoints` under `src/SlackCalendarBot.Host/Extensions/` (`MapHealthEndpoints`, `MapCalendarEndpoints`) — moved out of `Program.cs` before phase 3, at the user's request. New endpoints (e.g. `GET /events` in phase 4) go in the `MapCalendarEndpoints` method.
 - `test.runner` in `global.json` is `Microsoft.Testing.Platform` — no VSTest-specific flags for `dotnet test`.
 - `McpCalendarClient` keeps the approved per-call sequence (token fetch + fresh MCP client per call) — see plan 0001, phase 7.
 - MCP `list_events` reference: https://developers.google.com/workspace/calendar/api/v3/reference/mcp/tools_list/list_events — input `calendarId`, `startTime`, `endTime` (local, no offset), `timeZone` (IANA), defaults `pageSize 100`.
@@ -84,6 +84,6 @@ Goal: Martin sets `Calendar:CalendarId` (e.g. `marnor.onegroup@gmail.com` or the
 
 ## Status
 
-- Last completed phase: 2 — port + use case + `list_events` client + `EventListParser` (merged phase; all 32 tests green). Since then: endpoint registrations extracted to `Host/Extensions/` (`HealthEndpoints`, `CalendarEndpoints`), `Program.cs` reduced to composition root + two map calls.
+- Last completed phase: 2 — port + use case + `list_events` client + `EventListParser` (merged phase; all 32 tests green). Since then: endpoint registrations extracted to `Host/Extensions/AppEndpoints.cs`, `Program.cs` reduced to composition root + two map calls.
 - Next step: phase 3 — `CalendarOptions.CalendarId` + `DaysAhead` with startup validation.
 - Open questions: none.
