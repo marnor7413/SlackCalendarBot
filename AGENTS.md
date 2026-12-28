@@ -28,6 +28,17 @@ These rules are specific to SlackCalendarBot and take precedence over the genera
 - **LLM output is untrusted input:** Parse it into a typed model and validate it before use. If parsing or validation fails, do not create an event and report the error in Slack.
 - **LLM configuration:** Read the endpoint and model name from configuration only. Never hardcode them.
 
+## Business rules
+
+Business rules live in `docs/business-rules/`.
+
+- Before you develop or change a feature, or when expected behaviour is unclear, read `docs/business-rules/README.md` and then the relevant area file.
+- Follow Active rules. Ignore Retired rules, but read why they were retired before you suggest something similar.
+- If a request conflicts with an Active rule, or no rule covers an important decision, stop and ask me. Never guess.
+- When I confirm a new, changed or retired rule, update the area file in the same change as the code.
+- You may add rules as Proposed. Only I can make a rule Active or Retired.
+- Mention the rule ID in tests that verify a rule.
+
 ## Commands
 Run from the directory that contains the solution file.
 
