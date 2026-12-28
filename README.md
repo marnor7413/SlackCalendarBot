@@ -3,6 +3,14 @@ Slack bot that uses a self-hosted LLM to turn chat messages into Google Calendar
 
 Current state (walking skeleton): the host exposes `GET /calendars`, `GET /events` and `GET /healthz` over HTTP and talks to Google Calendar through the Calendar MCP server. Slack integration, the LLM and event creation come in later iterations.
 
+## Why this project exists
+
+The bot is for a housing association, where the board posts reminders in Slack by hand today.
+
+The main goal of the project is to evaluate how well agentic coding works with a locally hosted LLM, with this repository as the test case. The findings are collected in [docs/evaluation.md](docs/evaluation.md).
+
+The setup: OpenCode in its own Proxmox VM, Ollama on an RTX 5090 (32 GB VRAM), and `qwen3.8:27b` with a context of 64000 tokens.
+
 ## Repository layout
 
 Solution: `SlackCalendarBot.slnx` (`.NET 10`, Clean Architecture, dependencies point inwards only).
@@ -17,7 +25,7 @@ Solution: `SlackCalendarBot.slnx` (`.NET 10`, Clean Architecture, dependencies p
 | `tests/SlackCalendarBot.Application.Tests` | Tests for Application |
 | `tests/SlackCalendarBot.Infrastructure.Tests` | Tests for Infrastructure |
 
-Shared build settings live in `Directory.Build.props`, central package versions in `Directory.Packages.props`. Project and dependency rules are defined in `AGENTS.md`.
+Shared build settings live in `Directory.Build.props`, central package versions in `Directory.Packages.props`. Project and dependency rules are defined in [AGENTS.md](AGENTS.md); the business rules the code must follow live in [docs/business-rules/README.md](docs/business-rules/README.md).
 
 ## Prerequisites
 
@@ -44,6 +52,7 @@ Set them via environment variables (`__` separates sections, works locally and i
 export Calendar__ClientSecretPath=/path/to/client_secret.json
 export Calendar__TokenStorePath=/path/to/tokens
 export Calendar__McpEndpoint=https://calendarmcp.googleapis.com/mcp/v1
+export Calendar__CalendarId=primary
 ```
 
 or, for a local run, via user secrets (same keys, no `__`):
@@ -51,6 +60,8 @@ or, for a local run, via user secrets (same keys, no `__`):
 ```sh
 dotnet user-secrets set --project src/SlackCalendarBot.Host "Calendar:ClientSecretPath" "/path/to/client_secret.json"
 dotnet user-secrets set --project src/SlackCalendarBot.Host "Calendar:TokenStorePath" "/path/to/tokens"
+dotnet user-secrets set --project src/SlackCalendarBot.Host "Calendar:McpEndpoint" "https://calendarmcp.googleapis.com/mcp/v1"
+dotnet user-secrets set --project src/SlackCalendarBot.Host "Calendar:CalendarId" "primary"
 ```
 
 The configuration holds paths and urls only — never the client secret itself; it stays in its own file and is never logged. `src/SlackCalendarBot.Host/appsettings.json` ships placeholder values; a missing required key fails startup and names the key.
@@ -71,11 +82,23 @@ curl http://localhost:49787/calendars
 |---|---|
 | `GET /healthz` | `200` (liveness probe for Kubernetes) |
 | `GET /calendars` | `200` with a JSON array of `{id, name, description, timeZone}`, or `500` with `ProblemDetails` |
-| `GET /events` | `200` with a JSON array of `{id, summary, description, location, status, start, end}` from `Calendar:CalendarId`, covering now until `Calendar:DaysAhead` days ahead (first 100 events per page, or `500` with `ProblemDetails`) |
+| `GET /events` | `200` with a JSON array of `{id, summary, description, location, status, start, end}` from `Calendar:CalendarId`, covering now until `Calendar:DaysAhead` days ahead, or `500` with `ProblemDetails` |
 
 `start` and `end` of a **timed event** are `{date: "yyyy-MM-dd", time: "HH:mm", timeZone: "Europe/Stockholm"}` — local time plus the IANA time zone, because a UTC offset changes with daylight saving time. **All-day events** have only `{date: "yyyy-MM-dd"}`: no time, no time zone. `status` is `confirmed`, `tentative` or `cancelled`.
 
-The first successful `GET /calendars` opens the Google sign-in page in your browser; it asks for read access to the calendar list and read/write access to events (needed for the upcoming event creation). The token is cached under `Calendar:TokenStorePath` and reused on later runs.
+`GET /events` returns at most 100 events. The Calendar MCP server's `list_events` tool paginates its results, and its default page size is 100. The bot does not request a different page size and does not follow the response's `nextPageToken`, so the array is the first page of the window, not all events in the next `Calendar:DaysAhead` days. A calendar with more than 100 events in that window will leave some events out of the answer.
+
+### Google sign-in
+
+The first sign-in needs a browser: the first request to `GET /calendars` or `GET /events` opens the Google sign-in page in your default web browser and blocks until the sign-in completes. It asks for read access to the calendar list and read/write access to events (needed for the upcoming event creation). The token is then cached under `Calendar:TokenStorePath` and reused on later runs.
+
+On a machine without a browser — a container, for example — the sign-in cannot be completed. Run the bot once on a machine where sign-in is done, then copy the token directory into the container's `Calendar:TokenStorePath`; from then on the container signs in with that cached token.
+
+Treat the token directory like a password: it contains the cached Google OAuth token for the scopes requested above, and whoever can read it can use it to read and write the granted calendars. Keep it on trusted storage, out of the repository and out of world-readable locations.
+
+### Authentication
+
+The endpoints require no authentication and no authorization. Anyone who can reach the HTTP port can list the calendars of the signed-in account and read the events of `Calendar:CalendarId`. Do not expose the host outside a trusted network; if it must be reachable from other machines, put it behind a reverse proxy that authenticates and authorizes the requests.
 
 Failures:
 

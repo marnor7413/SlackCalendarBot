@@ -8,7 +8,8 @@ You are working as a senior C# developer in this repository. Write code that is 
 - Solution file: `SlackCalendarBot.slnx` in the repository root.
 
 ## Architecture
-Follow Clean Architecture as described by Robert C. Martin. Source code dependencies point inwards only.
+
+Combine Clean Architecture, as described by Robert C. Martin, with vertical slices. Clean Architecture decides which project the code lives in. Slices decide how the code is organized within the project. Source code dependencies point inwards only.
 
 | Project | Contains | May reference |
 |---|---|---|
@@ -16,6 +17,29 @@ Follow Clean Architecture as described by Robert C. Martin. Source code dependen
 | `src/SlackCalendarBot.Application` | Use cases and the interfaces they need (ports) | Domain |
 | `src/SlackCalendarBot.Infrastructure` | Slack, Google Calendar and LLM clients, storage | Application, Domain |
 | `src/SlackCalendarBot.Host` | Entry point, endpoints or workers, dependency injection setup | Application, Infrastructure |
+
+Host is the composition root. It may reference Infrastructure, but only to register services.
+
+### Slices
+
+Group code by what it does for a use case, not by technical role.
+
+- **Application:** one folder per use case under `Features/`, for example `Features/ListUpcomingEvents/`. Put the use case there together with everything that only that use case needs. A port that at least two use cases use for the same reason stays in `Ports/` — never copy it into a slice.
+- **Domain:** shared business concepts. Not divided into slices.
+- **Infrastructure:** one folder per external system, for example `Calendars/`.
+- **Host:** thin — endpoints and workers accept the request, call one use case and map the result.
+- **Tests:** mirror the folder structure of the project they test.
+
+### Layer rules
+
+- Put invariants and business rules in Domain. Use cases in Application coordinate the work.
+- Define an interface in the layer that needs it and implement it in Infrastructure.
+- Never expose domain entities or EF Core types through the API.
+- Configure EF Core with `IEntityTypeConfiguration<T>` in Infrastructure, not with attributes on domain entities.
+- Create an interface for an external boundary, several implementations or a concrete testing need. Do not create one for every class.
+- Inject use cases as plain classes. Do not add MediatR, AutoMapper or generic repositories.
+- Map between types with explicit code.
+- Do not add pass-through classes that only forward calls.
 
 ## Product rules
 
@@ -66,7 +90,7 @@ When the principles conflict:
 ## Workflow
 
 1. Read the affected code, its callers and its tests before changing anything.
-2. Present a short plan and wait for approval if the change affects architecture, public contracts or the database schema.
+2. Follow the planning rules in the global AGENTS.md.
 3. Make the smallest change that fully solves the task. Suggest unrelated refactoring separately.
 4. For bug fixes, first write a test that fails because of the bug. Then fix the cause, not the symptom.
 5. Build, test and check formatting before saying you are done.
@@ -85,44 +109,19 @@ If these rules conflict with an established pattern in the repository, follow th
 
 Commit and push often so that the work can be reviewed locally while it is in progress. You have standing permission to commit and push to your working branch without asking.
 
-- Never commit or push directly to the default branch. Create a branch for each task, for example `feature/create-calendar-event` or `fix/duplicate-events`.
+- Never commit or push directly to the default branch. Create a branch for each task, for example `feat/create-calendar-event` or `fix/duplicate-events`.
 - Commit after each small, complete step that can be reviewed on its own. Do not save everything for one large commit at the end.
 - Before each commit, build, run the tests and check formatting. Every commit must pass all three. Commit a bug fix together with the test that proves it.
 - Push immediately after each commit. Use `git push -u origin <branch>` the first time.
 - Before you stop to ask a question or finish, commit and push all completed work. If something unfinished is left uncommitted, say so.
 - Review `git status` and `git diff --staged` before each commit. Stage only files that belong to the step and never commit secrets, tokens or local settings.
-- Write commit messages in English and in the imperative, for example `Validate time zone when creating events`. Explain why in the body if it is not obvious.
+- Write commit messages in English and in the imperative, using Conventional Commits with a subject of at most 50 characters, for example `feat: validate time zone when creating events`. Explain why in the body if it is not obvious.
 - Do not mix refactoring and behavior changes in the same commit.
 - Never amend, rebase or force push commits that have been pushed. Correct mistakes with a new commit.
 - Run `git pull --ff-only` before you continue on a branch that may have been changed by someone else. If it fails, stop and ask.
 - Do not merge or open a pull request unless asked.
 
 After each push, state the branch, the commit hash and what to review.
-
-## Clean Architecture
-
-| Layer | Contains | May depend on |
-| --- | --- | --- |
-| Domain | Entities, value objects, business rules, domain errors | Nothing |
-| Application | Use cases, DTOs, interfaces for external needs | Domain |
-| Infrastructure | EF Core, HTTP clients, file systems, messaging | Application, Domain |
-| Presentation | Endpoints, request and response contracts, middleware | Application |
-
-The startup project is the composition root. It may reference Infrastructure, but only to register services.
-
-- Put invariants and business rules in Domain. Use cases in Application coordinate the work.
-- Keep endpoints and controllers thin: accept the request, call one use case and map the result.
-- Define an interface in the layer that needs it and implement it in Infrastructure.
-- Never expose domain entities or EF Core types through the API.
-- Configure EF Core with `IEntityTypeConfiguration<T>` in Infrastructure, not with attributes on domain entities.
-- Organize by feature within each layer, not by technical type.
-
-Keep it simple:
-
-- Create an interface for an external boundary, several implementations or a concrete testing need. Do not create one for every class.
-- Inject use cases as plain classes. Do not add MediatR, AutoMapper or generic repositories unless the repository already uses them.
-- Map between types with explicit code.
-- Do not add pass-through classes that only forward calls.
 
 ## Clean Code
 

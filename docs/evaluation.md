@@ -1,0 +1,75 @@
+# Evaluation journal
+
+This is a journal, not a benchmark. It collects what happens when an
+application is built with agentic coding and a locally hosted LLM.
+
+## Questions
+
+1. How well does agentic coding work with a locally hosted LLM?
+2. What had to be done along the way to make it work smoothly?
+3. Does the choice of model matter: `qwen3.8:27b` or `qwen3-coder:30b`?
+4. What does the LLM do when it is given a task?
+5. Can a working application be built this way?
+   Goal: someone creates an event through a dialogue in Slack and the bot
+   announces it on time, running at home for two weeks.
+6. How well does the agent follow AGENTS.md, both in how it works and in the
+   code it writes?
+
+## Actions
+
+Answers question 2.
+
+| Date | Problem | Action | Did it help? |
+|---|---|---|---|
+| 2026-12-27 | The default context of 32768 tokens was too short for an agent | Raised it to 64000 | Yes |
+| 2026-12-28 | The work needed clearer steps and review points | Added rules for plans, phases and approval between phases | Yes |
+| 2026-12-28 | The global and the repository AGENTS.md contradicted each other | Aligned them | Yes |
+| 2026-12-28 | Expected behaviour was not documented | Added docs/business-rules | Yes |
+| 2026-12-28 | Over-engineering when given general guidelines | Added K.I.S.S. rule in AGENTS.md | Yes |
+| 2026-12-28 | The agent investigated a problem that did not exist | Added a rule to prove a problem before investigating it | TO BE EVALUATED |
+
+## Observations
+
+Answers question 4. One row at a time, written while the agent works.
+
+| Date | Task | Model | What the LLM did | Reflection |
+|---|---|---|---|---|
+| 2026-12-27 | Implement `GET /calendars` with McpClient | qwen3.8:27b | Got stuck in a loop of reading and evaluating Google SDK documentation. Tried to write tests for the McpClient framework itself. Fell back into the loop several times after being told to return to the task. Did not build on the working proof of concept it was given | Two general guidelines in AGENTS.md led it away from the task. When confronted, it concluded that it was over-engineering. Clear and specific instructions are essential |
+| 2026-12-28 | Implemented vertical slices | qwen3.8:27b | Two rules seemed to conflict (a namespace detail and another rule). It made its own decision, skipped the Host project and did not ask | The rules say it should ask. It fixed it when told to |
+| 2026-12-28 | Several features | qwen3.8:27b | Often goes back to old commits and old plans that are unrelated to the task. Loses focus and starts investigating other things | Wastes a lot of tokens. Visible in the thinking output in OpenCode |
+| 2026-12-28 | Several features | qwen3.8:27b | Believed something was wrong when it was not. Started searching through old commits and plans to find the cause | The rule against reading old plans has an exception for fault-tracing, so a false alarm was enough to bypass it. Wasted a lot of tokens |
+
+## Model comparison
+
+Answers question 3. Impressions from switching between the models during
+normal work, not a controlled test. The tasks differ, so the conclusion is a
+judgement based on several rows, not on a single one.
+
+| Date | Task | Model | Why this model or why I switched | Impression |
+|---|---|---|---|---|
+| 2026-12-28 | Several features | qwen3.8:27b | Baseline, first attempt | Pretty good when constrained enough, but loses focus and wastes tokens. See Observations |
+
+## Following AGENTS.md
+
+Answers question 6. Covers both the global and the repository AGENTS.md.
+Area is one of: Way of working, Git, Architecture, Code quality, Tests,
+Business rules.
+
+| Date | Task or pull request | Area | Followed | Deviated | Reminder needed? |
+|---|---|---|---|---|---|
+| 2026-12-28 | Implemented vertical slices | Architecture | Applied slices outside Host | Unsure because of a namespace detail and another rule. Left out Host and did not ask | Yes |
+| 2026-12-28 | Several features | Way of working | | Read old plans that were unrelated to the task |  |
+
+## Conclusions
+
+### 1. How well does it work?
+
+### 2. What had to be done?
+
+### 3. Does the choice of model matter?
+
+### 4. What does the LLM do?
+
+### 5. Can a working application be built this way?
+
+### 6. How well does the agent follow AGENTS.md?

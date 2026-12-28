@@ -1,7 +1,7 @@
 using SlackCalendarBot.Application.Ports;
 using SlackCalendarBot.Domain.Events;
 
-namespace SlackCalendarBot.Application.UseCases;
+namespace SlackCalendarBot.Application.Features.ListUpcomingEvents;
 
 /// <summary>
 /// Lists the events of the configured calendar between now and now plus the given number of days.

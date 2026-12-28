@@ -1,7 +1,7 @@
 using SlackCalendarBot.Application.Ports;
 using SlackCalendarBot.Domain.Calendars;
 
-namespace SlackCalendarBot.Application.UseCases;
+namespace SlackCalendarBot.Application.Features.ListCalendars;
 
 public sealed class ListCalendars
 {

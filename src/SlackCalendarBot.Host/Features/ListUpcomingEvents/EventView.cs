@@ -1,6 +1,6 @@
 using SlackCalendarBot.Domain.Events;
 
-namespace SlackCalendarBot.Host.Calendars;
+namespace SlackCalendarBot.Host.Features.ListUpcomingEvents;
 
 /// <summary>
 /// Public representation of a calendar event, returned by the <c>GET /events</c> endpoint.
