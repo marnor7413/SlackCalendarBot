@@ -27,18 +27,13 @@ Unchanged: `Ports/ICalendarClient.cs`, all of Domain, Infrastructure and Host, a
 
 ## Phases
 
-- [ ] **Phase 1 — Replace the AGENTS.md sections.** Replace old `## Architecture` (L10–19) and old `## Clean Architecture` (L102–126) with the new `## Architecture` section at the old Architecture's position. Affects: `AGENTS.md` only. Verification: `git diff --stat` shows only AGENTS.md changed; section text matches the approved wording; `dotnet build --no-restore` + `dotnet test --no-build` + `dotnet format --verify-no-changes` pass.
+- [x] **Phase 1 — Replace the AGENTS.md sections.** Replace old `## Architecture` (L10–19) and old `## Clean Architecture` (L102–126) with the new `## Architecture` section at the old Architecture's position. Affects: `AGENTS.md` only. Verification: `git diff --stat` shows only AGENTS.md changed; section text matches the approved wording; `dotnet build --no-restore` + `dotnet test --no-build` + `dotnet format --verify-no-changes` pass.
 - [ ] **Phase 2 — Move the Application use cases into slices.** The two `src/SlackCalendarBot.Application` renames above; zero content changes. Verification: `git status --porcelain` shows only two renames; build 0 warnings; 35/35 tests pass; format clean.
 - [ ] **Phase 3 — Mirror the test folders.** The two test renames above; zero content changes. Verification: only two renames; build 0 warnings; 35/35 tests pass; format clean.
 - [ ] **Phase 4 — Push and open PR.** Verification: `gh pr create --base develop` returns a PR URL and the branch is pushed.
 
-## Open questions
-
-- Exact wording of the new `## Architecture` section: applies **verbatim** — the user's confirmation of the wording is required before Phase 1 is committed.
-- Slice folder name `Features/<UseCaseName>/` is proposed; user may specify different names (purely structural — namespaces do not change either way).
-
 ## Status
 
-- Last completed: none (branch created, plan saved)
-- Next step: Phase 1, after the section wording is confirmed
-- Open questions: see above
+- Last completed: Phase 1 (AGENTS.md sections replaced; wording approved by user 2026-12-28; build 0 warnings, 35/35 tests, format clean)
+- Next step: Phase 2, after user approval
+- Open questions: slice folder name `Features/<UseCaseName>/` is proposed; user may specify different names (purely structural — namespaces do not change either way)
