@@ -6,7 +6,9 @@
     <File Path="global.json" />
     <File Path="README.md" />
   </Folder>
-  <Folder Name="/Solution Items/docs/" />
+  <Folder Name="/Solution Items/docs/">
+    <File Path="docs/evaluation.md" />
+  </Folder>
   <Folder Name="/Solution Items/docs/business-rules/">
     <File Path="docs/business-rules/announcements.md" />
     <File Path="docs/business-rules/calendar.md" />
