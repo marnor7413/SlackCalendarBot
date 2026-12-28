@@ -78,7 +78,9 @@ Implementation note: `StatusName` in `EventView` needed a throwing default arm �
 
 Goal: Martin sets `Calendar:CalendarId` (e.g. `marnor.onegroup@gmail.com` or the holiday-calendar id) + client secret on his machine, runs the app, calls `GET /events`, compares the real `list_events` response against `EventListParser`. If the real format differs, fix the parser (+ tests) in a new commit on this branch.
 
-- [ ] Verify: live `curl` returns expected events with correct all-day/timed shapes. Then full gate: `dotnet restore` → `dotnet build --no-restore` → `dotnet test --no-build` → `dotnet format --verify-no-changes`; `git push -u origin feat/upcoming-events`; `gh pr create --base develop`.
+- [x] Verify: live `curl` returns expected events with correct all-day/timed shapes. Then full gate: `dotnet restore` → `dotnet build --no-restore` → `dotnet test --no-build` → `dotnet format --verify-no-changes`; `git push -u origin feat/upcoming-events`; `gh pr create --base develop`.
+
+Live result (Martin's machine, 2026-12-28): timed events `Fira nyårsafton` (2026-12-31 18:30 → 2027-01-01 00:45 `Europe/Stockholm`) and `Hyr skidor` (2027-01-07 13:15–15:45) came back with `date` + `time` + `timeZone`, all-day `Test på heldagsevent` (2027-01-06) came back with `time: null`, `timeZone: null`. Status lowercase, `description`/`location` nullable — the parser needed no changes.
 
 ## Notes
 
@@ -90,6 +92,6 @@ Goal: Martin sets `Calendar:CalendarId` (e.g. `marnor.onegroup@gmail.com` or the
 
 ## Status
 
-- Last completed phase: 4 — `GET /events` endpoint, `EventView`/`EventTimeView`, `ListUpcomingEvents` registered with `TimeProvider.System` in the composition root, `CalendarId`/`DaysAhead` in `appsettings.json`, README updated; `dotnet run` verified to fail fast naming `Calendar:CalendarId`. Gate green: 0 warnings, 35/35 tests, format clean.
-- Next step: phase 5 — live round-trip on Martin's machine (set `Calendar:CalendarId` + client secret, hit `GET /events`, compare the real `list_events` response against `EventListParser`; fix parser in a new commit if it differs), then `gh pr create --base develop`.
-- Open questions: none.
+- Last completed phase: 5 — live round-trip passed on Martin's machine (timed + all-day shapes correct, parser unchanged), plan file updated to reflect the verified state.
+- Next step: full gate + `git push` + `gh pr create --base develop`.
+- Open questions: none. Note for future work: the docs say a timed event's `dateTime` "might be in a different display time zone" while the `timeZone` field carries the original zone — the live check only covered events stored in `Europe/Stockholm`; an event from a differently-zoned calendar was not tested.
