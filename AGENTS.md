@@ -90,7 +90,7 @@ When the principles conflict:
 ## Workflow
 
 1. Read the affected code, its callers and its tests before changing anything.
-2. Present a short plan and wait for approval if the change affects architecture, public contracts or the database schema.
+2. Follow the planning rules in the global AGENTS.md.
 3. Make the smallest change that fully solves the task. Suggest unrelated refactoring separately.
 4. For bug fixes, first write a test that fails because of the bug. Then fix the cause, not the symptom.
 5. Build, test and check formatting before saying you are done.
@@ -109,13 +109,13 @@ If these rules conflict with an established pattern in the repository, follow th
 
 Commit and push often so that the work can be reviewed locally while it is in progress. You have standing permission to commit and push to your working branch without asking.
 
-- Never commit or push directly to the default branch. Create a branch for each task, for example `feature/create-calendar-event` or `fix/duplicate-events`.
+- Never commit or push directly to the default branch. Create a branch for each task, for example `feat/create-calendar-event` or `fix/duplicate-events`.
 - Commit after each small, complete step that can be reviewed on its own. Do not save everything for one large commit at the end.
 - Before each commit, build, run the tests and check formatting. Every commit must pass all three. Commit a bug fix together with the test that proves it.
 - Push immediately after each commit. Use `git push -u origin <branch>` the first time.
 - Before you stop to ask a question or finish, commit and push all completed work. If something unfinished is left uncommitted, say so.
 - Review `git status` and `git diff --staged` before each commit. Stage only files that belong to the step and never commit secrets, tokens or local settings.
-- Write commit messages in English and in the imperative, for example `Validate time zone when creating events`. Explain why in the body if it is not obvious.
+- Write commit messages in English and in the imperative, using Conventional Commits with a subject of at most 50 characters, for example `feat: validate time zone when creating events`. Explain why in the body if it is not obvious.
 - Do not mix refactoring and behavior changes in the same commit.
 - Never amend, rebase or force push commits that have been pushed. Correct mistakes with a new commit.
 - Run `git pull --ff-only` before you continue on a branch that may have been changed by someone else. If it fails, stop and ask.
