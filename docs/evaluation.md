@@ -31,7 +31,6 @@ Answers question 2.
 | 2026-12-28 | Agent showed repetitive behavior when verifying task completion (qwen3-coder:30b) | Documented repetitive verification patterns observed during documentation update task | Yes |
 | 2026-12-28 | Agent ignored open pull request rule (qwen3-coder:30b) | Documented that agent attempted to create a pull request without explicit permission from user | Yes |
 | 2026-12-29 | Agent ignored Git commit/push rules (gemma4:31b) | Documented that agent implemented a full feature without any intermediate commits, violating the "commit and push often" rule | Yes |
-| 2026-12-29 | gemma4:31b committed without building first, even after reminders. qwen3.8:27b never did | Added a git hook that stops commits that do not build | |
 
 ## Observations
 
