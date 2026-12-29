@@ -83,8 +83,21 @@ curl http://localhost:49787/calendars
 | `GET /healthz` | `200` (liveness probe for Kubernetes) |
 | `GET /calendars` | `200` with a JSON array of `{id, name, description, timeZone}`, or `500` with `ProblemDetails` |
 | `GET /events` | `200` with a JSON array of `{id, summary, description, location, status, start, end}` from `Calendar:CalendarId`, covering now until `Calendar:DaysAhead` days ahead, or `500` with `ProblemDetails` |
+| `POST /events` | `201` with the created event `{id, summary, description, location, status, start, end}`, or `400`/`502`/`504`/`500` with `ProblemDetails` |
 
 `start` and `end` of a **timed event** are `{date: "yyyy-MM-dd", time: "HH:mm", timeZone: "Europe/Stockholm"}` — local time plus the IANA time zone, because a UTC offset changes with daylight saving time. **All-day events** have only `{date: "yyyy-MM-dd"}`: no time, no time zone. `status` is `confirmed`, `tentative` or `cancelled`.
+
+On Windows (CMD), create events using `curl` like this (adjust ports as needed):
+
+**Timed event (with explicit time zone):**
+```cmd
+curl -X POST http://localhost:49787/events -H "Content-Type: application/json" -d "{\"summary\":\"Coffee with Gemma\",\"description\":\"Discussing LLMs\",\"location\":\"Cafe\",\"start\":{\"date\":\"2027-01-20\",\"time\":\"10:00\",\"timeZone\":\"Europe/Stockholm\"},\"end\":{\"date\":\"2027-01-20\",\"time\":\"11:00\",\"timeZone\":\"Europe/Stockholm\"}}"
+```
+
+**All-day event (using fallback time zone):**
+```cmd
+curl -X POST http://localhost:49787/events -H "Content-Type: application/json" -d "{\"summary\":\"Company Retreat\",\"start\":{\"date\":\"2027-02-10\"},\"end\":{\"date\":\"2027-02-12\"}}"
+```
 
 `GET /events` returns at most 100 events. The Calendar MCP server's `list_events` tool paginates its results, and its default page size is 100. The bot does not request a different page size and does not follow the response's `nextPageToken`, so the array is the first page of the window, not all events in the next `Calendar:DaysAhead` days. A calendar with more than 100 events in that window will leave some events out of the answer.
 
