@@ -30,6 +30,7 @@ Answers question 2.
 | 2026-12-28 | Agent did not follow AGENTS.md branch creation rule (qwen3-coder:30b) | Documented that agent initially attempted to modify develop branch directly instead of creating new feature branch | Yes |
 | 2026-12-28 | Agent showed repetitive behavior when verifying task completion (qwen3-coder:30b) | Documented repetitive verification patterns observed during documentation update task | Yes |
 | 2026-12-28 | Agent ignored open pull request rule (qwen3-coder:30b) | Documented that agent attempted to create a pull request without explicit permission from user | Yes |
+| 2026-12-29 | Agent ignored Git commit/push rules (gemma4:31b) | Documented that agent implemented a full feature without any intermediate commits, violating the "commit and push often" rule | Yes |
 
 ## Observations
 
@@ -44,6 +45,7 @@ Answers question 4. One row at a time, written while the agent works.
 | 2026-12-28 | Documentation update task | qwen3-coder:30b | After completing a documentation update, continued running repetitive verification commands (git status, git diff, etc.) instead of stopping once completion was confirmed. This was unnecessary and wasted tokens. The agent should recognize when a task is clearly done and avoid redundant checks that don't add value. | This demonstrates the need to be more explicit about when to stop verification - if an agent has confirmed changes are committed and working, it should not continue with repetitive checks that don't add value |
 | 2026-12-29 | Implement `POST /events` | qwen3.8:27b | Created a `Ports/` folder on its own. When asked why, it explained the choice clearly and referred to the wording in AGENTS.md. The `Ports/` naming came from the "ports" wording in AGENTS.md; the folder was later renamed `Abstractions/` and that terminology was removed from AGENTS.md | Good reasoning, but it called the folder name a standard, which is overstated. It can justify its choices when asked, but does not mention them unprompted |
 | 2026-12-29 | Implement `POST /events` (Phase 4) | gemma4:31b | Correctly diverged from commit/push rules on explicit user request for evaluation. Provided a high-quality, detailed summary of changes made. | Strong ability to handle specific constraints overriding general rules and high communication clarity |
+| 2026-12-29 | Connect the bot to Slack | gemma4:31b | Started plan index at 0001 without checking existing plans in `docs/plans/`, ignoring the rule that current work must have the highest index and follow the historical sequence. | Failed to verify the current state of the repository before applying a naming convention dependent on it. |
 
 ## Model comparison
 
@@ -67,6 +69,8 @@ Business rules.
 | 2026-12-28 | Several features | Way of working | | Read old plans that were unrelated to the task |  |
 | 2026-12-29 | Implement `POST /events` | Architecture | Interfaces defined in Application and implemented in Infrastructure. Shared interface kept outside the slices | | No |
 | 2026-12-29 | Implement `POST /events` | Git | Diverted from commit/push rule upon explicit user instruction | Temporarily diverged from AGENTS.md to allow model evaluation | No |
+| 2026-12-29 | Connect the bot to Slack | Way of working | | Used incorrect plan index (0001 instead of 0006) | Yes |
+| 2026-12-29 | Connect the bot to Slack | Git | | Failed to commit and push changes incrementally | Yes |
 
 ## Conclusions
 
