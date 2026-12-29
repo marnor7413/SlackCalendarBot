@@ -1,0 +1,67 @@
+# Business rules: Slack
+
+Rules for interaction with members in Slack.
+
+## Current rules
+
+### SLK-001: Where the bot answers
+- Status: Active
+- Added: 2026-12-29
+- Rule: The bot answers only in the appointed channel and in private messages.
+- Why: It must not appear where nobody asked for it.
+
+### SLK-002: Only when mentioned
+- Status: Active
+- Added: 2026-12-29
+- Rule: In the channel, the bot answers only messages that mention it. This also applies in threads.
+- Why: It must not interrupt conversations or read messages not meant for it.
+
+### SLK-003: Threads
+- Status: Active
+- Added: 2026-12-29
+- Rule: In the channel, answers are written in a thread. Reminders are written directly in the channel.
+- Why: Dialogues must not fill the channel, but everyone must see reminders.
+
+### SLK-004: One answer per message
+- Status: Active
+- Added: 2026-12-29
+- Rule: The bot answers each message once.
+- Why: Double answers are confusing.
+
+### SLK-005: Never answer bots
+- Status: Active
+- Added: 2026-12-29
+- Rule: The bot never answers other bots or itself.
+- Why: Two bots could otherwise answer each other endlessly.
+
+### SLK-006: Plain language
+- Status: Active
+- Added: 2026-12-29
+- Rule: The bot writes short, plain Swedish without technical terms and requires no commands.
+- Why: Many members are not used to computers.
+
+### SLK-007: When something goes wrong
+- Status: Active
+- Added: 2026-12-29
+- Rule: The bot says so in plain words and tells the member what to do. It never shows technical error messages.
+- Why: Members must not think they did something wrong.
+
+### SLK-008: When the bot does not understand
+- Status: Active
+- Added: 2026-12-29
+- Rule: The bot tells what it can help with and gives an example.
+- Why: Nobody should get stuck.
+
+### SLK-009: Slow answers
+- Status: Active
+- Added: 2026-12-29
+- Rule: If an answer takes more than 3 seconds, the bot writes "Ett ögonblick, jag kollar..." and replaces that text with the answer when it is ready.
+- Why: Members otherwise think the bot is broken and ask again.
+
+### SLK-010: How to continue in a thread
+- Status: Active
+- Added: 2026-12-29
+- Rule: Answers in a channel thread end with a short note that the member must mention the bot again, or write to it privately, to ask more.
+- Why: The bot does not see messages that do not mention it.
+
+## Retired rules

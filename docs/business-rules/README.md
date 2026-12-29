@@ -7,7 +7,7 @@ The business rules are the source of truth for **what** the system must do and *
 | Area | File | Read when |
 | --- | --- | --- |
 | Calendar | [calendar.md](calendar.md) | Reading or creating calendar events |
-| Announcements | [announcements.md](announcements.md) | Announcing upcoming events in Slack |
+| Slack | [slack.md](slack.md) | Interaction with members in Slack |\n| Announcements | [announcements.md](announcements.md) | Announcing upcoming events in Slack |
 
 ## Rule format
 
