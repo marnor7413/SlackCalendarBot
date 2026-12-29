@@ -14,7 +14,7 @@ Combine Clean Architecture, as described by Robert C. Martin, with vertical slic
 | Project | Contains | May reference |
 |---|---|---|
 | `src/SlackCalendarBot.Domain` | Entities, value objects, business rules | Nothing |
-| `src/SlackCalendarBot.Application` | Use cases and the interfaces they need (ports) | Domain |
+| `src/SlackCalendarBot.Application` | Use cases and the interfaces they need | Domain |
 | `src/SlackCalendarBot.Infrastructure` | Slack, Google Calendar and LLM clients, storage | Application, Domain |
 | `src/SlackCalendarBot.Host` | Entry point, endpoints or workers, dependency injection setup | Application, Infrastructure |
 
@@ -24,11 +24,12 @@ Host is the composition root. It may reference Infrastructure, but only to regis
 
 Group code by what it does for a use case, not by technical role.
 
-- **Application:** one folder per use case under `Features/`, for example `Features/ListUpcomingEvents/`. Put the use case there together with everything that only that use case needs. A port that at least two use cases use for the same reason stays in `Ports/` — never copy it into a slice.
+- **Application:** one folder per use case under `Features/`, for example `Features/ListUpcomingEvents/`. Put the use case there together with everything that only that use case needs. An interface that at least two use cases use for the same reason stays in `Abstractions/` — never copy it into a slice.
 - **Domain:** shared business concepts. Not divided into slices.
 - **Infrastructure:** one folder per external system, for example `Calendars/`.
 - **Host:** thin — endpoints and workers accept the request, call one use case and map the result.
 - **Tests:** mirror the folder structure of the project they test.
+- Interfaces shared by several slices live in `Abstractions/`. Interfaces used by one slice live in that slice.
 
 ### Layer rules
 
@@ -40,6 +41,7 @@ Group code by what it does for a use case, not by technical role.
 - Inject use cases as plain classes. Do not add MediatR, AutoMapper or generic repositories.
 - Map between types with explicit code.
 - Do not add pass-through classes that only forward calls.
+- Do not introduce Ports and Adapters concepts, such as port or adapter folders, or interfaces for incoming calls to use cases.
 
 ## Product rules
 

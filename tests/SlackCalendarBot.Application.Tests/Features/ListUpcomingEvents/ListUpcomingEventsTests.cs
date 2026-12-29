@@ -1,6 +1,6 @@
 using NSubstitute;
 using SlackCalendarBot.Application.Features.ListUpcomingEvents;
-using SlackCalendarBot.Application.Ports;
+using SlackCalendarBot.Application.Abstractions;
 using SlackCalendarBot.Domain.Events;
 using Xunit;
 

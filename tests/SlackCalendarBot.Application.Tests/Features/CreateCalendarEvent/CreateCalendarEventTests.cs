@@ -1,7 +1,7 @@
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using SlackCalendarBot.Application.Features.CreateCalendarEvent;
-using SlackCalendarBot.Application.Ports;
+using SlackCalendarBot.Application.Abstractions;
 using SlackCalendarBot.Domain.Events;
 using Xunit;
 

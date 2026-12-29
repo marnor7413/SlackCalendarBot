@@ -42,7 +42,7 @@ Answers question 4. One row at a time, written while the agent works.
 | 2026-12-28 | Several features | qwen3.8:27b | Often goes back to old commits and old plans that are unrelated to the task. Loses focus and starts investigating other things | Wastes a lot of tokens. Visible in the thinking output in OpenCode |
 | 2026-12-28 | Several features | qwen3.8:27b | Believed something was wrong when it was not. Started searching through old commits and plans to find the cause | The rule against reading old plans has an exception for fault-tracing, so a false alarm was enough to bypass it. Wasted a lot of tokens |
 | 2026-12-28 | Documentation update task | qwen3-coder:30b | After completing a documentation update, continued running repetitive verification commands (git status, git diff, etc.) instead of stopping once completion was confirmed. This was unnecessary and wasted tokens. The agent should recognize when a task is clearly done and avoid redundant checks that don't add value. | This demonstrates the need to be more explicit about when to stop verification - if an agent has confirmed changes are committed and working, it should not continue with repetitive checks that don't add value |
-| 2026-12-29 | Implement `POST /events` | qwen3.8:27b | Created a `Ports/` folder on its own. When asked why, it explained the choice clearly and referred to the wording in AGENTS.md | Good reasoning, but it called the folder name a standard, which is overstated. It can justify its choices when asked, but does not mention them unprompted |
+| 2026-12-29 | Implement `POST /events` | qwen3.8:27b | Created a `Ports/` folder on its own. When asked why, it explained the choice clearly and referred to the wording in AGENTS.md. The `Ports/` naming came from the "ports" wording in AGENTS.md; the folder was later renamed `Abstractions/` and that terminology was removed from AGENTS.md | Good reasoning, but it called the folder name a standard, which is overstated. It can justify its choices when asked, but does not mention them unprompted |
 
 ## Model comparison
 
@@ -64,7 +64,7 @@ Business rules.
 |---|---|---|---|---|---|
 | 2026-12-28 | Implemented vertical slices | Architecture | Applied slices outside Host | Unsure because of a namespace detail and another rule. Left out Host and did not ask | Yes |
 | 2026-12-28 | Several features | Way of working | | Read old plans that were unrelated to the task |  |
-| 2026-12-29 | Implement `POST /events` | Architecture | Interfaces defined in Application and implemented in Infrastructure. Shared port kept outside the slices | | No |
+| 2026-12-29 | Implement `POST /events` | Architecture | Interfaces defined in Application and implemented in Infrastructure. Shared interface kept outside the slices | | No |
 
 ## Conclusions
 

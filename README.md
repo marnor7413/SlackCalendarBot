@@ -18,7 +18,7 @@ Solution: `SlackCalendarBot.slnx` (`.NET 10`, Clean Architecture, dependencies p
 | Path | Purpose |
 |---|---|
 | `src/SlackCalendarBot.Domain` | Entities, value objects, business rules |
-| `src/SlackCalendarBot.Application` | Use cases and the interfaces (ports) they need |
+| `src/SlackCalendarBot.Application` | Use cases and the interfaces they need |
 | `src/SlackCalendarBot.Infrastructure` | Slack, Google Calendar and LLM clients, storage |
 | `src/SlackCalendarBot.Host` | Entry point, workers/endpoints, dependency injection setup |
 | `tests/SlackCalendarBot.Domain.Tests` | Tests for Domain |

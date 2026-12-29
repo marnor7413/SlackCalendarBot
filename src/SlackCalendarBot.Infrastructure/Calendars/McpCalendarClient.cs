@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
-using SlackCalendarBot.Application.Ports;
+using SlackCalendarBot.Application.Abstractions;
 using SlackCalendarBot.Domain.Events;
 using Calendar = SlackCalendarBot.Domain.Calendars.Calendar;
 

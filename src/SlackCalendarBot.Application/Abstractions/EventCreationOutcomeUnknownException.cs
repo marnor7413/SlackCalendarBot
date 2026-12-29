@@ -1,4 +1,4 @@
-namespace SlackCalendarBot.Application.Ports;
+namespace SlackCalendarBot.Application.Abstractions;
 
 /// <summary>
 /// Thrown by <see cref="ICalendarClient.CreateEventAsync"/> when the request reached the calendar

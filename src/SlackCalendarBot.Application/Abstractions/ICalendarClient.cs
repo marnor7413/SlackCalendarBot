@@ -1,7 +1,7 @@
 using SlackCalendarBot.Domain.Calendars;
 using SlackCalendarBot.Domain.Events;
 
-namespace SlackCalendarBot.Application.Ports;
+namespace SlackCalendarBot.Application.Abstractions;
 
 /// <summary>
 /// Reads calendars and events from the calendar service.
