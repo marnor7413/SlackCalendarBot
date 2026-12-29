@@ -40,29 +40,53 @@ Reading and creating calendar events.
 - Rule: The bot does not create events that have already started.
 - Why: It is almost always a misinterpreted date.
 
-### CAL-009: Everyone in Slack can create, change and delete events
-- Status: Active
-- Added: 2026-12-28
-- Rule: Every member of the Slack workspace can create, change and delete events through the bot. There are no roles.
-- Why: Keeps it simple for now. CAL-010 makes it possible to follow up.
-
-### CAL-010: Every change can be traced
-- Status: Active
-- Added: 2026-12-28
-- Rule: For every event that is created, changed or deleted through the bot, it is recorded who did it, when, and what changed. The history remains after the event is deleted.
-- Why: Everyone can change events, so it must be possible to follow up.
-
 ### CAL-011: An event can have a registration deadline
 - Status: Active
 - Added: 2026-12-28
 - Rule: An event can have a last day for registration. It belongs to the event and is not a calendar event of its own.
 - Why: Some events, such as the annual general meeting, require registration.
 
-### CAL-012: Only the bot can change events
-- Status: Proposed
-- Added: 2026-12-28
-- Rule: Calendar events can only be created, changed and deleted through the bot. People do not edit the calendar directly.
-- Why: Makes explicit the bot-only change that CAL-003 was retired for: direct edits in Google cause permission problems, in particular the owner having to confirm every deleted event.
+### CAL-012: Only the creator or the admin can change an event
+- Status: Active
+- Added: 2026-12-29
+- Rule: Everyone in Slack can create events. Only the member who created an event, or the appointed admin, can change or delete it.
+- Why: Prevents events from being moved back and forth.
+
+### CAL-013: Others can request a change
+- Status: Active
+- Added: 2026-12-29
+- Rule: If someone else wants to change or delete an event, the bot asks the creator in a private message with the buttons Yes and No. The change is made only after Yes. The person who asked is told the outcome.
+- Why: The creator knows why the event is planned the way it is.
+
+### CAL-014: Everything that happens to an event can be traced
+- Status: Active
+- Added: 2026-12-29
+- Rule: Every creation, change, deletion, request and answer is logged with time, person and what changed. The log is written by code, never by the LLM, and remains after the event is deleted.
+- Why: It must be possible to find out for certain what happened.
+
+### CAL-015: Conversations are not stored
+- Status: Active
+- Added: 2026-12-29
+- Rule: The bot stores what happened to events, not what members wrote to it.
+- Why: Members may mention private matters.
+
+### CAL-016: When the creator does not answer
+- Status: Active
+- Added: 2026-12-29
+- Rule: If the creator has not answered within 24 hours, the admin is asked too. The first answer counts.
+- Why: The creator may be away or have moved.
+
+### CAL-017: Events without a known creator
+- Status: Active
+- Added: 2026-12-29
+- Rule: Events added directly in the calendar belong to the admin.
+- Why: Someone must be able to answer requests about them.
+
+### CAL-018: When nobody answers
+- Status: Active
+- Added: 2026-12-29
+- Rule: If neither the creator nor the admin has answered before the event starts, the event is left unchanged and the person who asked is told.
+- Why: No answer must never be treated as a yes.
 
 ## Retired rules
 
@@ -74,3 +98,19 @@ Reading and creating calendar events.
 - Retired: 2026-12-28
 - Reason: The calendar is locked to bot-only changes. If members edit it directly in Google it causes permission problems — in particular, the owner has to confirm every deleted event. With the calendar owned by the owner, Google's permission handling is simpler.
 - Note: The premise (Google permission problems) will be verified by the owner. If it proves not to be true, this rule will be re-activated.
+
+### CAL-009: Everyone in Slack can create, change and delete events
+- Status: Retired
+- Added: 2026-12-28
+- Rule: Every member of the Slack workspace can create, change and delete events through the bot. There are no roles.
+- Why: Keeps it simple for now. CAL-010 makes it possible to follow up.
+- Retired: 2026-12-29
+- Reason: Events could be moved back and forth by different people. Replaced by: CAL-012
+
+### CAL-010: Every change can be traced
+- Status: Retired
+- Added: 2026-12-28
+- Rule: For every event that is created, changed or deleted through the bot, it is recorded who did it, when, and what changed. The history remains after the event is deleted.
+- Why: Everyone can change events, so it must be possible to follow up.
+- Retired: 2026-12-29
+- Reason: Requests and answers must be traceable too. Replaced by: CAL-014
