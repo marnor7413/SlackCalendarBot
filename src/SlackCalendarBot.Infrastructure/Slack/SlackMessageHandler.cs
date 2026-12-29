@@ -1,0 +1,70 @@
+using Microsoft.Extensions.Logging;
+using SlackNet;
+using SlackNet.Events;
+using SlackCalendarBot.Application.Features.HandleSlackMessage;
+
+namespace SlackCalendarBot.Infrastructure.Slack;
+
+public sealed class SlackMessageHandler : IEventHandler<MessageEvent>
+{
+    private readonly HandleSlackMessageUseCase _useCase;
+    private readonly SlackClient _slackClient;
+    private readonly ILogger<SlackMessageHandler> _logger;
+
+    public SlackMessageHandler(HandleSlackMessageUseCase useCase, SlackClient slackClient, ILogger<SlackMessageHandler> logger)
+    {
+        _useCase = useCase;
+        _slackClient = slackClient;
+        _logger = logger;
+        _logger.LogInformation("SlackMessageHandler: Constructor called");
+    }
+
+    public async Task Handle(MessageEvent messageEvent)
+    {
+        try
+        {
+            _logger.LogInformation("SlackMessageHandler: Received message in channel {Channel} from user {User}, Ts: {Ts}",
+                messageEvent.Channel, messageEvent.User, messageEvent.Ts);
+            // Ignore messages from bots or the bot itself (SLK-005)
+            if (messageEvent.BotId != null)
+            {
+                _logger.LogInformation("SlackMessageHandler: Ignoring message from bot {BotId}", messageEvent.BotId);
+                return;
+            }
+
+            // Only process private messages (IMs) as mentions are handled by AppMention
+            if (messageEvent.ChannelType != "im")
+            {
+                _logger.LogInformation("SlackMessageHandler: Ignoring non-IM message (Type: {Type})", messageEvent.ChannelType);
+                return;
+            }
+
+            var request = new HandleSlackMessageRequest(
+                MessageId: $"{messageEvent.Channel}-{messageEvent.Ts}",
+                SenderId: messageEvent.User,
+                IsBot: false,
+                ChannelId: messageEvent.Channel,
+                IsPrivateMessage: true,
+                IsMention: false,
+                ThreadId: messageEvent.ThreadTs);
+
+            var response = _useCase.Execute(request);
+
+            if (response.ShouldReply)
+            {
+                _logger.LogInformation("SlackMessageHandler: Decided to reply to message in {Channel}", messageEvent.Channel);
+                await _slackClient.SendMessageAsync(
+                    messageEvent.Channel,
+                    response.Text!);
+            }
+            else
+            {
+                _logger.LogInformation("SlackMessageHandler: Decided not to reply to message in {Channel}", messageEvent.Channel);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "SlackMessageHandler: Error handling message");
+        }
+    }
+}
