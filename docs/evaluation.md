@@ -46,6 +46,7 @@ Answers question 4. One row at a time, written while the agent works.
 | 2026-12-29 | Implement `POST /events` | qwen3.8:27b | Created a `Ports/` folder on its own. When asked why, it explained the choice clearly and referred to the wording in AGENTS.md. The `Ports/` naming came from the "ports" wording in AGENTS.md; the folder was later renamed `Abstractions/` and that terminology was removed from AGENTS.md | Good reasoning, but it called the folder name a standard, which is overstated. It can justify its choices when asked, but does not mention them unprompted |
 | 2026-12-29 | Implement `POST /events` (Phase 4) | gemma4:31b | Correctly diverged from commit/push rules on explicit user request for evaluation. Provided a high-quality, detailed summary of changes made. | Strong ability to handle specific constraints overriding general rules and high communication clarity |
 | 2026-12-29 | Connect the bot to Slack | gemma4:31b | Started plan index at 0001 without checking existing plans in `docs/plans/`, ignoring the rule that current work must have the highest index and follow the historical sequence. | Failed to verify the current state of the repository before applying a naming convention dependent on it. |
+| 2026-12-29 | Connect to Slack | gemma4:31b | All tests passed, but the bot never replied when run for real. The required log line was missing | The tests covered the logic but not that the parts were wired together |
 
 ## Model comparison
 
