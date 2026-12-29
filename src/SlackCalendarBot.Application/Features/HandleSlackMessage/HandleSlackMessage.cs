@@ -21,7 +21,7 @@ public sealed class HandleSlackMessageUseCase
 
     public HandleSlackMessageResponse Execute(HandleSlackMessageRequest request)
     {
-        _logger.LogInformation("HandleSlackMessageUseCase: Processing message {MessageId} from {User} in {Channel}", 
+        _logger.LogInformation("HandleSlackMessageUseCase: Processing message {MessageId} from {User} in {Channel}",
             request.MessageId, request.SenderId, request.ChannelId);
 
         // SLK-005: Never answer bots or itself
@@ -44,7 +44,7 @@ public sealed class HandleSlackMessageUseCase
 
         if (!isAppointedChannel && !isPrivateMessage)
         {
-            _logger.LogInformation("HandleSlackMessageUseCase: Ignoring message {MessageId} because it is not in the appointed channel {AppointedChannel} and is not a private message", 
+            _logger.LogInformation("HandleSlackMessageUseCase: Ignoring message {MessageId} because it is not in the appointed channel {AppointedChannel} and is not a private message",
                 request.MessageId, _slackConfig.AppointedChannelId);
             return new HandleSlackMessageResponse(false);
         }
@@ -52,7 +52,7 @@ public sealed class HandleSlackMessageUseCase
         // SLK-002: In channel, only when mentioned
         if (isAppointedChannel && !request.IsMention)
         {
-            _logger.LogInformation("HandleSlackMessageUseCase: Ignoring message {MessageId} in appointed channel {AppointedChannel} because it is not a mention", 
+            _logger.LogInformation("HandleSlackMessageUseCase: Ignoring message {MessageId} in appointed channel {AppointedChannel} because it is not a mention",
                 request.MessageId, _slackConfig.AppointedChannelId);
             return new HandleSlackMessageResponse(false);
         }
@@ -68,8 +68,8 @@ public sealed class HandleSlackMessageUseCase
 
         // It's the appointed channel and a mention
         string text = $"{BaseReplyText}\n{ThreadNoteText}";
-        
-        _logger.LogInformation("HandleSlackMessageUseCase: Decided to reply to mention {MessageId} in appointed channel {AppointedChannel}", 
+
+        _logger.LogInformation("HandleSlackMessageUseCase: Decided to reply to mention {MessageId} in appointed channel {AppointedChannel}",
             request.MessageId, _slackConfig.AppointedChannelId);
 
         // SLK-003: Answers are written in a thread

@@ -23,7 +23,7 @@ public sealed class SlackMessageHandler : IEventHandler<MessageEvent>
     {
         try
         {
-            _logger.LogInformation("SlackMessageHandler: Received message in channel {Channel} from user {User}, Ts: {Ts}", 
+            _logger.LogInformation("SlackMessageHandler: Received message in channel {Channel} from user {User}, Ts: {Ts}",
                 messageEvent.Channel, messageEvent.User, messageEvent.Ts);
             // Ignore messages from bots or the bot itself (SLK-005)
             if (messageEvent.BotId != null)

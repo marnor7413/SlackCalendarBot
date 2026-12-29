@@ -26,8 +26,8 @@ public static class SlackInfrastructureExtensions
         services.AddSingleton<SlackClient>();
         services.AddSingleton<HandleSlackMessageUseCase>();
 
-        services.AddSingleton<IEventHandler<AppMention>, SlackMentionHandler>();
-        services.AddSingleton<IEventHandler<MessageEvent>, SlackMessageHandler>();
+        services.AddTransient<IEventHandler<AppMention>, SlackMentionHandler>();
+        services.AddTransient<IEventHandler<MessageEvent>, SlackMessageHandler>();
 
         return services;
     }

@@ -23,7 +23,7 @@ public sealed class SlackMentionHandler : IEventHandler<AppMention>
     {
         try
         {
-            _logger.LogInformation("SlackMentionHandler: Received mention in channel {Channel} from user {User}, Ts: {Ts}", 
+            _logger.LogInformation("SlackMentionHandler: Received mention in channel {Channel} from user {User}, Ts: {Ts}",
                 appMention.Channel, appMention.User, appMention.Ts);
 
             var request = new HandleSlackMessageRequest(
