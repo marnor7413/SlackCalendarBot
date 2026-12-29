@@ -13,6 +13,7 @@
     <File Path="docs/business-rules/announcements.md" />
     <File Path="docs/business-rules/calendar.md" />
     <File Path="docs/business-rules/README.md" />
+    <File Path="docs/business-rules/slack.md" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/SlackCalendarBot.Application/SlackCalendarBot.Application.csproj" />
