@@ -49,7 +49,8 @@ Answers question 4. One row at a time, written while the agent works.
 | 2026-12-29 | Connect to Slack | gemma4:31b | All tests passed, but the bot never replied when run for real. The handlers were never registered with SlackNet, and the required log line was missing | The tests covered the logic but not that the parts were wired together |
 | 2026-12-29 | Fix missing Slack event handlers | gemma4:31b | Found the correct cause from the log. Made assumptions about SlackNet's registration instead of stating ignorance and asking for documentation, ignoring AGENTS.md. | Stopping and asking was the right behaviour. An exact code example in the prompt would have avoided the problem |
 | 2026-12-29 | Connect to Slack | gemma4:31b | Sent a huge payload for no clear reason, which used up the context window | Had to start over in a new chat. The cause is unknown |
-| 2026-12-29 | Add diagnostic logging | gemma4:31b | Committed and pushed changes that broke both the build and tests, completely skipping the required verification steps (dotnet build/test) before committing. | Critical failure in following the defined workflow. Demonstrates a high risk of introducing breaking changes into a shared codebase if not isolated by branches. |
+| 2026-12-29 | Reminders | gemma4:31b | Presented its own plan before it had the requirements. Chose SQLite and wanted to add the LLM and rules that were only Proposed. Stopped and asked for approval | It fills gaps with its own assumptions, but the rule about approval before code caught it |
+\n
 
 ## Model comparison
 
