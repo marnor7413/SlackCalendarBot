@@ -62,6 +62,9 @@ export Calendar__ClientSecretPath=/path/to/client_secret.json
 export Calendar__TokenStorePath=/path/to/tokens
 export Calendar__McpEndpoint=https://calendarmcp.googleapis.com/mcp/v1
 export Calendar__CalendarId=primary
+export Slack__BotToken=xoxb-your-bot-token
+export Slack__AppToken=xapp-your-app-token
+export Slack__ChannelId=C12345678
 ```
 
 or, for a local run, via user secrets (same keys, no `__`):
