@@ -5,6 +5,7 @@
   <ItemGroup>
     <PackageVersion Include="AutoFixture" Version="4.18.1" />
     <PackageVersion Include="Google.Apis.Auth" Version="1.80.0" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.16" />
     <PackageVersion Include="SlackNet.AspNetCore" Version="0.20.3" />
     <PackageVersion Include="ModelContextProtocol" Version="2.5.0" />

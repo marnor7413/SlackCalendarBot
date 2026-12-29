@@ -9,12 +9,13 @@ public sealed class HandleSlackMessageTests
 {
     private readonly IMessageIdempotencyService _idempotencyService = Substitute.For<IMessageIdempotencyService>();
     private readonly ISlackConfiguration _slackConfig = Substitute.For<ISlackConfiguration>();
+    private readonly Microsoft.Extensions.Logging.ILogger<HandleSlackMessageUseCase> _logger = Substitute.For<Microsoft.Extensions.Logging.ILogger<HandleSlackMessageUseCase>>();
     private readonly HandleSlackMessageUseCase _handler;
 
     public HandleSlackMessageTests()
     {
         _slackConfig.AppointedChannelId.Returns("C-APPOINTED");
-        _handler = new HandleSlackMessageUseCase(_idempotencyService, _slackConfig);
+        _handler = new HandleSlackMessageUseCase(_idempotencyService, _slackConfig, _logger);
     }
 
     [Fact]
