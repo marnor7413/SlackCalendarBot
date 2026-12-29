@@ -46,7 +46,9 @@ Answers question 4. One row at a time, written while the agent works.
 | 2026-12-29 | Implement `POST /events` | qwen3.8:27b | Created a `Ports/` folder on its own. When asked why, it explained the choice clearly and referred to the wording in AGENTS.md. The `Ports/` naming came from the "ports" wording in AGENTS.md; the folder was later renamed `Abstractions/` and that terminology was removed from AGENTS.md | Good reasoning, but it called the folder name a standard, which is overstated. It can justify its choices when asked, but does not mention them unprompted |
 | 2026-12-29 | Implement `POST /events` (Phase 4) | gemma4:31b | Correctly diverged from commit/push rules on explicit user request for evaluation. Provided a high-quality, detailed summary of changes made. | Strong ability to handle specific constraints overriding general rules and high communication clarity |
 | 2026-12-29 | Connect the bot to Slack | gemma4:31b | Started plan index at 0001 without checking existing plans in `docs/plans/`, ignoring the rule that current work must have the highest index and follow the historical sequence. | Failed to verify the current state of the repository before applying a naming convention dependent on it. |
-| 2026-12-29 | Connect to Slack | gemma4:31b | All tests passed, but the bot never replied when run for real. The required log line was missing | The tests covered the logic but not that the parts were wired together |
+| 2026-12-29 | Connect to Slack | gemma4:31b | All tests passed, but the bot never replied when run for real. The handlers were never registered with SlackNet, and the required log line was missing | The tests covered the logic but not that the parts were wired together |
+| 2026-12-29 | Fix missing Slack event handlers | gemma4:31b | Found the correct cause from the log. Could not work out the method signature, reverted its changes and asked for documentation | Stopping and asking was the right behaviour. An exact code example in the prompt would have avoided the problem |
+| 2026-12-29 | Connect to Slack | gemma4:31b | Sent a huge payload for no clear reason, which used up the context window | Had to start over in a new chat. The cause is unknown |
 | 2026-12-29 | Add diagnostic logging | gemma4:31b | Committed and pushed changes that broke both the build and tests, completely skipping the required verification steps (dotnet build/test) before committing. | Critical failure in following the defined workflow. Demonstrates a high risk of introducing breaking changes into a shared codebase if not isolated by branches. |
 
 ## Model comparison
@@ -58,6 +60,7 @@ judgement based on several rows, not on a single one.
 | Date | Task | Model | Why this model or why I switched | Impression |
 |---|---|---|---|---|
 | 2026-12-28 | Several features | qwen3.8:27b | Baseline, first attempt | Pretty good when constrained enough, but loses focus and wastes tokens. See Observations |
+| 2026-12-29 | Connect to Slack | gemma4:31b | Wanted to try another model on a new integration | Good at first. Then filled the whole context window with one huge payload, which forced a new chat. In the new chat it ignored AGENTS.md |
 
 ## Following AGENTS.md
 
@@ -73,6 +76,7 @@ Business rules.
 | 2026-12-29 | Implement `POST /events` | Git | Diverted from commit/push rule upon explicit user instruction | Temporarily diverged from AGENTS.md to allow model evaluation | No |
 | 2026-12-29 | Connect the bot to Slack | Way of working | | Used incorrect plan index (0001 instead of 0006) | Yes |
 | 2026-12-29 | Connect the bot to Slack | Git | | Failed to commit and push changes incrementally | Yes |
+| 2026-12-29 | Connect to Slack, new chat | Git | | Did not commit often. Committed without building first. Happened several times | Yes |
 | 2026-12-29 | Connect to Slack | Git/Way of working | | Committed and pushed broken code without building or testing | Yes |
 
 ## Conclusions
