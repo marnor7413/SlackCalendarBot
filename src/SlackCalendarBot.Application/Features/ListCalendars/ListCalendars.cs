@@ -1,4 +1,4 @@
-using SlackCalendarBot.Application.Ports;
+using SlackCalendarBot.Application.Abstractions;
 using SlackCalendarBot.Domain.Calendars;
 
 namespace SlackCalendarBot.Application.Features.ListCalendars;

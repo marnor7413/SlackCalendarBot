@@ -1,4 +1,4 @@
-using SlackCalendarBot.Application.Ports;
+using SlackCalendarBot.Application.Abstractions;
 using SlackCalendarBot.Domain.Events;
 
 namespace SlackCalendarBot.Application.Features.ListUpcomingEvents;
