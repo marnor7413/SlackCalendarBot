@@ -9,4 +9,8 @@
 		<ProjectReference Include="..\SlackCalendarBot.Infrastructure\SlackCalendarBot.Infrastructure.csproj" />
 	</ItemGroup>
 
+	<ItemGroup>
+	  <PackageReference Include="SlackNet.AspNetCore" />
+	</ItemGroup>
+
 </Project>

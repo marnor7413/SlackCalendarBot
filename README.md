@@ -46,6 +46,15 @@ The host binds the `Calendar` configuration section:
 | `Calendar:CalendarId` | Yes | The single calendar read by `GET /events`, e.g. `primary` or a calendar id from `GET /calendars` |
 | `Calendar:DaysAhead` | No | How many days into the future `GET /events` reads (default `30`, minimum `1`) |
 
+The host also binds the `Slack` configuration section:
+
+| Key | Required | Meaning |
+|---|---|---|
+| `Slack:BotToken` | Yes | Bot token (starts with `xoxb-`) |
+| `Slack:AppToken` | Yes | App-level token (starts with `xapp-`) |
+| `Slack:ChannelId` | Yes | ID of the appointed channel for mentions |
+
+
 Set them via environment variables (`__` separates sections, works locally and in Kubernetes):
 
 ```sh
@@ -62,6 +71,9 @@ dotnet user-secrets set --project src/SlackCalendarBot.Host "Calendar:ClientSecr
 dotnet user-secrets set --project src/SlackCalendarBot.Host "Calendar:TokenStorePath" "/path/to/tokens"
 dotnet user-secrets set --project src/SlackCalendarBot.Host "Calendar:McpEndpoint" "https://calendarmcp.googleapis.com/mcp/v1"
 dotnet user-secrets set --project src/SlackCalendarBot.Host "Calendar:CalendarId" "primary"
+dotnet user-secrets set --project src/SlackCalendarBot.Host "Slack:BotToken" "xoxb-your-bot-token"
+dotnet user-secrets set --project src/SlackCalendarBot.Host "Slack:AppToken" "xapp-your-app-token"
+dotnet user-secrets set --project src/SlackCalendarBot.Host "Slack:ChannelId" "C12345678"
 ```
 
 The configuration holds paths and urls only — never the client secret itself; it stays in its own file and is never logged. `src/SlackCalendarBot.Host/appsettings.json` ships placeholder values; a missing required key fails startup and names the key.

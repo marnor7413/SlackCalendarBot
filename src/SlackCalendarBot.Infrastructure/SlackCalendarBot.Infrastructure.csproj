@@ -4,6 +4,7 @@
     <PackageReference Include="Google.Apis.Auth" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
     <PackageReference Include="ModelContextProtocol" />
+    <PackageReference Include="SlackNet.AspNetCore" />
   </ItemGroup>
 
   <ItemGroup>
