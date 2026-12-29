@@ -47,12 +47,12 @@ Never send `attendees`/`attendeeEmails`. Not idempotent. No automatic retry.
   `dotnet format --verify-no-changes`.
 - [x] **Phase 2 — Application: `CreateCalendarEvent` + port method.**
   `ICalendarClient.CreateEventAsync(calendarId, NewEvent, ct)`; the two Application
-  exceptions in `Ports/`; `Features/CreateCalendarEvent/CreateCalendarEvent.cs`
+  exceptions in `Abstractions/`; `Features/CreateCalendarEvent/CreateCalendarEvent.cs`
   (build `NewEvent`, delegate, propagate).
   Application tests: delegates valid event; no port call when invalid; approval and
   outcome-unknown propagate; port `Received(1)` even on failure (proves no retry).
   ✔ verify: build, tests, format.
-- [ ] **Phase 3 — Infrastructure: `create_event` call.**
+- [x] **Phase 3 — Infrastructure: `create_event` call.**
   `McpCalendarClient.CreateEventAsync` builds the tool arguments per the contract above;
   internal guard with 30 s linked CTS and error classification (-32021 → approval;
   time limit → outcome-unknown; `HttpRequestException` → outcome-unknown; caller
@@ -84,10 +84,14 @@ Never send `attendees`/`attendeeEmails`. Not idempotent. No automatic retry.
   future dates). Stop after phase 6 for the user's live test against Google.
 
 ## Status
-- Last completed phase: Phase 2 (Application: `CreateCalendarEvent` use case,
-  `ICalendarClient.CreateEventAsync`, `EventCreationRequiresApprovalException`,
-  `EventCreationOutcomeUnknownException`, 6 tests; temporary `NotImplementedException` stub in
-  `McpCalendarClient` so the solution compiles until phase 3 replaces it).
-  Build 0 warnings, 62/62 tests, format OK. Branch `feat/create-event` from `origin/develop` at `2c3856c`.
-- Next step: Phase 3 (Infrastructure: real `create_event` MCP call replacing the stub).
+- Last completed phase: Phase 3 (Infrastructure: `McpCalendarClient.CreateEventAsync` builds
+  the `create_event` arguments per the contract, 30 s linked CTS, error classification
+  (-32021 → approval required; time limit exceeded or lost connection → outcome unknown;
+  caller cancellation propagates), `CallToolAsync` passes the caller's
+  `CancellationToken` through to the SDK and is the test seam; new `EventCreationParser`
+  maps the single `Event` back into the domain and fails closed on anything unreadable.
+  The two Application exceptions now carry the inner exception. 25 new tests: 11 client
+  behavior/argument tests and 14 parser cases.)
+  Build 0 warnings, 87/87 tests, format OK. Branch `feat/create-event` from `origin/develop` at `2c3856c`.
+- Next step: Phase 4 (Host: `POST /events` endpoint + DI registration).
 - Open questions: none.

@@ -7,4 +7,15 @@ namespace SlackCalendarBot.Application.Abstractions;
 /// </summary>
 public sealed class EventCreationOutcomeUnknownException : Exception
 {
+    private const string DefaultMessage = "The outcome of the event creation is unknown: the event may or may not have been created.";
+
+    public EventCreationOutcomeUnknownException()
+        : base(DefaultMessage)
+    {
+    }
+
+    public EventCreationOutcomeUnknownException(Exception innerException)
+        : base(DefaultMessage, innerException)
+    {
+    }
 }

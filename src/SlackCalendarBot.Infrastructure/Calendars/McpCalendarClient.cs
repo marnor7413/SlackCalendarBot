@@ -1,9 +1,11 @@
 using System.Globalization;
+using System.Net.Sockets;
 using Google.Apis.Auth.OAuth2;
 using Google.Apis.Auth.OAuth2.Flows;
 using Google.Apis.Util.Store;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using SlackCalendarBot.Application.Abstractions;
@@ -13,13 +15,20 @@ using Calendar = SlackCalendarBot.Domain.Calendars.Calendar;
 namespace SlackCalendarBot.Infrastructure.Calendars;
 
 /// <summary>
-/// Reads calendars and events from Google Calendar through the Calendar MCP server.
+/// Reads calendars and events from, and creates events in, Google Calendar through the Calendar MCP server.
 /// </summary>
-public sealed class McpCalendarClient : ICalendarClient
+public class McpCalendarClient : ICalendarClient
 {
     private const string ListCalendarsToolName = "list_calendars";
     private const string ListEventsToolName = "list_events";
+    private const string CreateEventToolName = "create_event";
     private const string EndUser = "calendar-owner";
+
+    /// <summary>
+    /// How long CreateEventAsync waits for the create_event response. The call is not idempotent,
+    /// so when the timeout fires the outcome is unknown and the call must not be retried.
+    /// </summary>
+    private static readonly TimeSpan CreateEventTimeout = TimeSpan.FromSeconds(30);
 
     private static readonly string[] Scopes =
     [
@@ -44,11 +53,86 @@ public sealed class McpCalendarClient : ICalendarClient
         return calendars;
     }
 
-    // Temporary until the create_event call is implemented (plan 0005, phase 3):
-    // keeps the solution compiling while phase 2 is under review.
-    public Task<CalendarEvent> CreateEventAsync(string calendarId, NewEvent newEvent, CancellationToken cancellationToken)
+    public async Task<CalendarEvent> CreateEventAsync(string calendarId, NewEvent newEvent, CancellationToken cancellationToken)
     {
-        throw new NotImplementedException("The create_event call is not implemented yet (plan 0005, phase 3).");
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(CreateEventTimeout);
+
+        string text;
+        try
+        {
+            text = await CallToolAsync(CreateEventToolName, BuildCreateEventArguments(calendarId, newEvent), timeout.Token);
+        }
+        catch (MissingRequiredClientCapabilityException ex)
+        {
+            // The service's error code -32021 means a person must approve the event before it is created.
+            throw new EventCreationRequiresApprovalException(ex);
+        }
+        catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            // Our timeout fired, not the caller's cancellation: the request may already have reached Google.
+            throw new EventCreationOutcomeUnknownException(ex);
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new EventCreationOutcomeUnknownException(ex);
+        }
+        catch (SocketException ex)
+        {
+            throw new EventCreationOutcomeUnknownException(ex);
+        }
+
+        var calendarEvent = EventCreationParser.Parse(text, newEvent.TimeZone);
+        _logger.LogDebug("Created calendar event {EventId}", calendarEvent.Id);
+        return calendarEvent;
+    }
+
+    /// <summary>
+    /// Builds the create_event arguments as the tool expects them: the event's local times for timed events
+    /// (never converted through UTC, so daylight saving time cannot shift them) and date-only bounds for
+    /// all-day events, whose exclusive end is the day after the last day.
+    /// </summary>
+    private static IReadOnlyDictionary<string, object?> BuildCreateEventArguments(string calendarId, NewEvent newEvent)
+    {
+        var arguments = new Dictionary<string, object?>
+        {
+            ["calendarId"] = calendarId,
+            ["summary"] = newEvent.Summary,
+            ["allDay"] = newEvent.AllDay,
+            ["timeZone"] = newEvent.TimeZone,
+            ["notificationLevel"] = "NONE"
+        };
+
+        if (newEvent.Description is { } description)
+        {
+            arguments["description"] = description;
+        }
+
+        if (newEvent.Location is { } location)
+        {
+            arguments["location"] = location;
+        }
+
+        if (newEvent.AllDay)
+        {
+            arguments["startTime"] = newEvent.Start.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            arguments["endTime"] = newEvent.End.Date.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+        else
+        {
+            arguments["startTime"] = ToToolTimeString(newEvent.Start);
+            arguments["endTime"] = ToToolTimeString(newEvent.End);
+        }
+
+        return arguments;
+    }
+
+    /// <summary>Formats the event's local time the way the create_event tool expects it, with no UTC offset and no 'Z'.</summary>
+    private static string ToToolTimeString(EventTime time)
+    {
+        // NewEvent rejects a mixed all-day/timed pair, so a timed event always has a time here.
+        var local = time.Date.ToDateTime(time.Time!.Value);
+        return local.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture);
     }
 
     public async Task<IReadOnlyList<CalendarEvent>> ListUpcomingEventsAsync(
@@ -72,7 +156,11 @@ public sealed class McpCalendarClient : ICalendarClient
         return events;
     }
 
-    private async Task<string> CallToolAsync(
+    /// <summary>
+    /// Makes one call to the Calendar MCP server and returns the first text of the response.
+    /// Kept virtual so tests can substitute the whole call without touching OAuth, the network or the SDK.
+    /// </summary>
+    protected internal virtual async Task<string> CallToolAsync(
         string toolName,
         IReadOnlyDictionary<string, object?> arguments,
         CancellationToken cancellationToken)
@@ -90,7 +178,7 @@ public sealed class McpCalendarClient : ICalendarClient
         };
 
         await using var client = await McpClient.CreateAsync(new HttpClientTransport(transportOptions));
-        var result = await client.CallToolAsync(toolName, arguments);
+        var result = await client.CallToolAsync(toolName, arguments, cancellationToken: cancellationToken);
 
         if (result.IsError is true)
         {
