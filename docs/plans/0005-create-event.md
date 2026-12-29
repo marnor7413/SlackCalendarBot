@@ -45,7 +45,7 @@ Never send `attendees`/`attendeeEmails`. Not idempotent. No automatic retry.
   summer and winter time, valid all-day one-day and multi-day.
   ✔ verify: `dotnet build --no-restore`, `dotnet test --no-build`,
   `dotnet format --verify-no-changes`.
-- [ ] **Phase 2 — Application: `CreateCalendarEvent` + port method.**
+- [x] **Phase 2 — Application: `CreateCalendarEvent` + port method.**
   `ICalendarClient.CreateEventAsync(calendarId, NewEvent, ct)`; the two Application
   exceptions in `Ports/`; `Features/CreateCalendarEvent/CreateCalendarEvent.cs`
   (build `NewEvent`, delegate, propagate).
@@ -84,7 +84,10 @@ Never send `attendees`/`attendeeEmails`. Not idempotent. No automatic retry.
   future dates). Stop after phase 6 for the user's live test against Google.
 
 ## Status
-- Last completed phase: Phase 1 (Domain `NewEvent` + `NewEventRejectedException` + 21 tests;
-  build 0 warnings, 56/56 tests, format OK). Branch `feat/create-event` from `origin/develop` at `2c3856c`.
-- Next step: Phase 2 (Application `CreateCalendarEvent` use case + `ICalendarClient.CreateEventAsync`).
+- Last completed phase: Phase 2 (Application: `CreateCalendarEvent` use case,
+  `ICalendarClient.CreateEventAsync`, `EventCreationRequiresApprovalException`,
+  `EventCreationOutcomeUnknownException`, 6 tests; temporary `NotImplementedException` stub in
+  `McpCalendarClient` so the solution compiles until phase 3 replaces it).
+  Build 0 warnings, 62/62 tests, format OK. Branch `feat/create-event` from `origin/develop` at `2c3856c`.
+- Next step: Phase 3 (Infrastructure: real `create_event` MCP call replacing the stub).
 - Open questions: none.

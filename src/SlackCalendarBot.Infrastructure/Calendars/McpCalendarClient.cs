@@ -44,6 +44,13 @@ public sealed class McpCalendarClient : ICalendarClient
         return calendars;
     }
 
+    // Temporary until the create_event call is implemented (plan 0005, phase 3):
+    // keeps the solution compiling while phase 2 is under review.
+    public Task<CalendarEvent> CreateEventAsync(string calendarId, NewEvent newEvent, CancellationToken cancellationToken)
+    {
+        throw new NotImplementedException("The create_event call is not implemented yet (plan 0005, phase 3).");
+    }
+
     public async Task<IReadOnlyList<CalendarEvent>> ListUpcomingEventsAsync(
         string calendarId,
         DateTimeOffset startUtc,
