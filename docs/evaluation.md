@@ -47,6 +47,7 @@ Answers question 4. One row at a time, written while the agent works.
 | 2026-12-29 | Implement `POST /events` (Phase 4) | gemma4:31b | Correctly diverged from commit/push rules on explicit user request for evaluation. Provided a high-quality, detailed summary of changes made. | Strong ability to handle specific constraints overriding general rules and high communication clarity |
 | 2026-12-29 | Connect the bot to Slack | gemma4:31b | Started plan index at 0001 without checking existing plans in `docs/plans/`, ignoring the rule that current work must have the highest index and follow the historical sequence. | Failed to verify the current state of the repository before applying a naming convention dependent on it. |
 | 2026-12-29 | Connect to Slack | gemma4:31b | All tests passed, but the bot never replied when run for real. The required log line was missing | The tests covered the logic but not that the parts were wired together |
+| 2026-12-29 | Add diagnostic logging | gemma4:31b | Committed and pushed changes that broke both the build and tests, completely skipping the required verification steps (dotnet build/test) before committing. | Critical failure in following the defined workflow. Demonstrates a high risk of introducing breaking changes into a shared codebase if not isolated by branches. |
 
 ## Model comparison
 
@@ -72,6 +73,7 @@ Business rules.
 | 2026-12-29 | Implement `POST /events` | Git | Diverted from commit/push rule upon explicit user instruction | Temporarily diverged from AGENTS.md to allow model evaluation | No |
 | 2026-12-29 | Connect the bot to Slack | Way of working | | Used incorrect plan index (0001 instead of 0006) | Yes |
 | 2026-12-29 | Connect the bot to Slack | Git | | Failed to commit and push changes incrementally | Yes |
+| 2026-12-29 | Connect to Slack | Git/Way of working | | Committed and pushed broken code without building or testing | Yes |
 
 ## Conclusions
 
