@@ -8,13 +8,19 @@ Reading and creating calendar events.
 - Status: Active
 - Added: 2026-12-28
 - Rule: The bot creates calendar events based on a dialogue with people in Slack.
-- Why: The housing association has no process or good solution today for keeping track of shared events, such as the annual general meeting or garage cleaning day. People keep track themselves or ask in Slack, or the board posts reminders there. Creating events through a dialogue in Slack collects them in one shared calendar, using the tool people already use.
+- Why: The housing association has no process or good solution today for keeping track of shared events, such as the annual general meeting or garage cleaning day. People keep track themselves or ask in Slack, or the board posts reminders there. Creating events through a dialogue in Slack collects them in one calendar, using the tool people already use.
 
 ### CAL-002: The bot never shares the calendar or invites people
 - Status: Active
 - Added: 2026-12-28
 - Rule: The bot never shares the calendar or invites people to it.
-- Why: The owner manages sharing manually.
+- Why: The calendar is private to its owner.
+
+### CAL-004: Slack is the only way in for members
+- Status: Active
+- Added: 2026-12-29
+- Rule: The calendar is private to its owner. Members create events only through the bot in Slack.
+- Why: One way in keeps the solution simple, and lets the bot control who may change an event.
 
 ### CAL-005: Members can ask about events
 - Status: Active
@@ -96,8 +102,8 @@ Reading and creating calendar events.
 - Rule: People can also add events directly in the calendar, for example from their phones. The bot treats these events the same as events it has created.
 - Why: The calendar is shared, and Slack is not the only way to add events.
 - Retired: 2026-12-28
-- Reason: The calendar is locked to bot-only changes. If members edit it directly in Google it causes permission problems — in particular, the owner has to confirm every deleted event. With the calendar owned by the owner, Google's permission handling is simpler.
-- Note: The premise (Google permission problems) will be verified by the owner. If it proves not to be true, this rule will be re-activated.
+- Reason: The calendar is no longer shared, to keep the solution simple. Google may also require the owner to approve changes that the bot makes in a shared calendar. This has not been tested.
+- Replaced by: CAL-004
 
 ### CAL-009: Everyone in Slack can create, change and delete events
 - Status: Retired
