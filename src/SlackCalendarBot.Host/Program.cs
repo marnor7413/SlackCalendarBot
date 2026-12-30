@@ -17,6 +17,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddGoogleCalendarInfrastructure(builder.Configuration);
 builder.Services.AddSlackInfrastructure(builder.Configuration);
 builder.Services.AddAnnouncementInfrastructure(builder.Configuration);
+builder.Services.AddLlmInfrastructure(builder.Configuration);
 
 builder.Services.AddSlackNet(c => c
     .UseApiToken(builder.Configuration["Slack:BotToken"])
