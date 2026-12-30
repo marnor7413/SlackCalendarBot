@@ -43,7 +43,7 @@ This task implements the logic for identifying and sending calendar event remind
     - Affected files: `src/SlackCalendarBot.Domain/Events/CalendarEvent.cs` and `NewEvent.cs` (new `RegistrationDeadline`), `src/SlackCalendarBot.Domain/Announcements/ReminderType.cs` (new registration reminder type), `src/SlackCalendarBot.Application/Features/CreateCalendarEvent/`, `src/SlackCalendarBot.Infrastructure/Calendars/EventCreationParser.cs` and `EventListParser.cs`, Host event request model, `tests/SlackCalendarBot.Domain.Tests`, `tests/SlackCalendarBot.Application.Tests`.
     - Rules: The deadline belongs to the event and is not its own calendar event (CAL-011). The bot records it only when the member mentions registering, and asks for the date when the mention has none (CAL-007). Storage convention to record in `calendar.md` with this phase: the deadline is stored and shown in the event description as `Anmälan senast <datum>`.
     - Verification: Unit tests — parse with and without the line, malformed line ignored, created event carries the line, `NewEvent` accepts the deadline, list flow returns it; build + tests + format green.
-- [ ] 5. Registration reminders are due (ANN-008, ANN-010)
+- [x] 5. Registration reminders are due (ANN-008, ANN-010)
     - Goal: The due-reminder slice also returns registration reminders: due at 09:00 Swedish time 7 days before the deadline and on the deadline day.
     - Affected files: `src/SlackCalendarBot.Application/Features/AnnounceUpcomingEvents/`, `tests/SlackCalendarBot.Application.Tests`.
     - Rules: Never twice (ANN-004). A moved deadline gets new reminders (ANN-005). A missed one retries on the same due day (ANN-010). No reminder without a deadline, none for cancelled events (ANN-005).
@@ -77,9 +77,11 @@ This task implements the logic for identifying and sending calendar event remind
     - Verification: Worker cycle tests (full cycle: list window, due slice, Pending → compose → send → Sent; Slack error path; unknown-outcome path; the never-resent invariant); build + tests + format green; README lists the new config keys.
 
 ## Status
-- Last completed phase: 4, closed 2026-12-30. `feat/slack-announcements` at `3242b94`: build 0 warnings; 135 total, 0 failed, 7 skipped (Docker tests); `dotnet format --verify-no-changes` clean.
+- Last completed phase: 5, closed 2026-12-30. `feat/slack-announcements` at `7ed3d81`: build 0 warnings; 149 total, 0 failed, 7 skipped (Docker tests); `dotnet format --verify-no-changes` clean.
+    - Three open design points, resolved without further questions: the 09:00 check is evaluated in the event's start time zone, consistent with the existing due logic (fallback `"UTC"`); registration reminders are their own pass, not gated by the one-reminder-per-event priority (ANN-007/ANN-008 allow a due registration reminder on a day with an event reminder), with per-type dedup in the sent history (ANN-004); dedup is keyed on the deadline date plus type, per the phase storage requirement.
+- Phase 4 closed 2026-12-30. `feat/slack-announcements` at `3242b94`: build 0 warnings; 135 total, 0 failed, 7 skipped (Docker tests); `dotnet format --verify-no-changes` clean.
     - Shipped in three steps: `RegistrationDeadline` on the event model and through the create flow (`6752d99`), the deadline written to the calendar as the `Anmälan senast <YYYY-MM-DD>` description line (`8b65cc3`), read back from the description by the create and list parsers via the shared `RegistrationDeadlineParser` (`3242b94`). The storage convention is recorded at CAL-011 in `docs/business-rules/calendar.md`.
 - 2026-12-30: owner approved the phase 4–7 spec, answering requirements questions Q1–Q5: ANN-007/ANN-008 in scope (ANN-008 activated), reminders worded by the LLM (new ANN-013, timeout and max length configurable), the deadline stored in the event description (CAL-011 convention), composer built on the Microsoft Agent Framework with tool calls against local Ollama.
 - The earlier Phase 4 work in progress was **permanently deleted** on owner request (stash dropped as `d391cfc9`, `/tmp` backup removed, 2026-12-30). That code is gone and not recoverable; do not treat any description of the deleted WIP as a design precedent.
-- Next step: Phase 5 — registration reminders are due (ANN-008, ANN-010).
+- Next step: Phase 6 — LLM reminder text composer (ANN-013, ANN-006). Awaiting owner approval to start.
 - Not verifiable locally: real LLM wording quality (tests use a fake `IChatClient`) and real Slack channel delivery; Docker-backed tests skip locally and pass in CI.
