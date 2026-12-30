@@ -111,7 +111,7 @@ The configuration holds paths and urls only — never the client secret itself; 
 
 ### Local settings
 
-A third option for local runs: an optional `appsettings.{environment}.user.json` in `src/SlackCalendarBot.Host`, next to `appsettings.json`. Any key in it overrides `appsettings.json` and `appsettings.{environment}.json`; environment variables and command line arguments still win over it.
+A third option for local runs in the `Development` environment: an optional `appsettings.{environment}.user.json` in `src/SlackCalendarBot.Host`, next to `appsettings.json`. Any key in it overrides `appsettings.json` and `appsettings.{environment}.json`; user secrets, environment variables and command line arguments still win over it.
 
 `dotnet run` uses the `Development` launch profile, so the local file is named:
 
