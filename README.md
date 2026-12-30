@@ -70,6 +70,12 @@ The host also binds the `Llm` configuration section:
 | `Llm:Timeout` | No | Time allowed per LLM call (default `00:00:30`); on timeout the fixed template is sent |
 | `Llm:MaxCharacters` | No | Maximum length of the LLM text (default `300`); over length the fixed template is sent |
 
+The host also reads the `ConnectionStrings` configuration section:
+
+| Key | Required | Meaning |
+|---|---|---|
+| `ConnectionStrings:SlackCalendarBot` | Yes | SQL Server connection string for the stored reminders. Missing key fails startup and names the key |
+
 
 Set them via environment variables (`__` separates sections, works locally and in Kubernetes):
 
@@ -83,6 +89,7 @@ export Slack__AppToken=xapp-your-app-token
 export Slack__ChannelId=C12345678
 export Llm__Endpoint=http://localhost:11434/v1
 export Llm__Model=qwen3.8:27b
+export ConnectionStrings__SlackCalendarBot=Server=localhost;Database=SlackCalendarBot;User Id=sa;Password=your-password;TrustServerCertificate=True
 ```
 
 or, for a local run, via user secrets (same keys, no `__`):
@@ -97,6 +104,7 @@ dotnet user-secrets set --project src/SlackCalendarBot.Host "Slack:AppToken" "xa
 dotnet user-secrets set --project src/SlackCalendarBot.Host "Slack:ChannelId" "C12345678"
 dotnet user-secrets set --project src/SlackCalendarBot.Host "Llm:Endpoint" "http://localhost:11434/v1"
 dotnet user-secrets set --project src/SlackCalendarBot.Host "Llm:Model" "qwen3.8:27b"
+dotnet user-secrets set --project src/SlackCalendarBot.Host "ConnectionStrings:SlackCalendarBot" "Server=localhost;Database=SlackCalendarBot;User Id=sa;Password=your-password;TrustServerCertificate=True"
 ```
 
 The configuration holds paths and urls only — never the client secret itself; it stays in its own file and is never logged. `src/SlackCalendarBot.Host/appsettings.json` ships placeholder values; a missing required key fails startup and names the key.
