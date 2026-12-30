@@ -25,7 +25,7 @@ public static class UserAppSettingsExtensions
                     reloadOnChange: true)
                 .AddUserSecrets<Program>(optional: true);
         }
-        
+
         builder.Configuration
             .AddEnvironmentVariables()
             .AddCommandLine(args);

@@ -8,7 +8,7 @@ public sealed class AnnouncementDbContextFactory : IDesignTimeDbContextFactory<A
 {
     public AnnouncementDbContext CreateDbContext(string[] args)
     {
-        var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") 
+        var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")
             ?? Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
             ?? "Production";
 
