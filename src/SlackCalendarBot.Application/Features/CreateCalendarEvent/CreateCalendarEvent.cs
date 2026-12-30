@@ -23,6 +23,7 @@ public sealed class CreateCalendarEvent
     /// <param name="summary">Short title of the event. Must not be blank.</param>
     /// <param name="description">Longer text explaining the event, or null if it has none.</param>
     /// <param name="location">Physical or virtual location, or null if it has none.</param>
+    /// <param name="registrationDeadline">The last day for registration, or null if the event has none.</param>
     /// <param name="start">The point in time the event starts, with an optional explicit IANA time zone.</param>
     /// <param name="end">The point in time the event ends, with an optional explicit IANA time zone.</param>
     /// <param name="calendarId">The calendar to create the event in.</param>
@@ -34,6 +35,7 @@ public sealed class CreateCalendarEvent
         string? summary,
         string? description,
         string? location,
+        DateOnly? registrationDeadline,
         EventTime start,
         EventTime end,
         string calendarId,
@@ -44,6 +46,7 @@ public sealed class CreateCalendarEvent
             summary,
             description,
             location,
+            registrationDeadline,
             start,
             end,
             fallbackTimeZone,

@@ -31,6 +31,7 @@ public static class CreateCalendarEventEndpoints
                     request.Summary,
                     request.Description,
                     request.Location,
+                    request.RegistrationDeadline,
                     request.Start.ToDomain(),
                     request.End.ToDomain(),
                     options.CalendarId,

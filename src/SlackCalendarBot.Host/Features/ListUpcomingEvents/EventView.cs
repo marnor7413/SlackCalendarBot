@@ -10,6 +10,7 @@ public sealed record EventView(
     string Summary,
     string? Description,
     string? Location,
+    DateOnly? RegistrationDeadline,
     string Status,
     EventTimeView Start,
     EventTimeView End)
@@ -20,6 +21,7 @@ public sealed record EventView(
             calendarEvent.Summary,
             calendarEvent.Description,
             calendarEvent.Location,
+            calendarEvent.RegistrationDeadline,
             StatusName(calendarEvent.Status),
             EventTimeView.From(calendarEvent.Start),
             EventTimeView.From(calendarEvent.End));

@@ -5,5 +5,7 @@ public enum ReminderType
     SevenDays,
     DayBefore,
     OneHour,
-    Late
+    Late,
+    RegistrationSevenDays,
+    RegistrationDeadline
 }

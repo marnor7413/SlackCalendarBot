@@ -9,6 +9,7 @@ public sealed record CreateEventRequest(
     string Summary,
     string? Description,
     string? Location,
+    DateOnly? RegistrationDeadline,
     EventTimeRequest Start,
     EventTimeRequest End);
 

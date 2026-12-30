@@ -15,6 +15,9 @@ public sealed record NewEvent
     /// <summary>Physical or virtual location of the event, or null if it has none.</summary>
     public string? Location { get; init; }
 
+    /// <summary>The last day for registration, or null if the event has none.</summary>
+    public DateOnly? RegistrationDeadline { get; init; }
+
     /// <summary>The point in time the event starts, as provided by the caller.</summary>
     public required EventTime Start { get; init; }
 
@@ -40,6 +43,7 @@ public sealed record NewEvent
     /// <param name="summary">Short title of the event. Must not be blank.</param>
     /// <param name="description">Longer text explaining the event, or null if it has none.</param>
     /// <param name="location">Physical or virtual location, or null if it has none.</param>
+    /// <param name="registrationDeadline">The last day for registration, or null if the event has none.</param>
     /// <param name="start">The point in time the event starts, with an optional explicit IANA time zone.</param>
     /// <param name="end">The point in time the event ends, with an optional explicit IANA time zone.</param>
     /// <param name="fallbackTimeZone">IANA time zone used when start or end does not state one, e.g. "Europe/Stockholm".</param>
@@ -49,6 +53,7 @@ public sealed record NewEvent
         string? summary,
         string? description,
         string? location,
+        DateOnly? registrationDeadline,
         EventTime start,
         EventTime end,
         string fallbackTimeZone,
@@ -121,6 +126,7 @@ public sealed record NewEvent
             Summary = summary.Trim(),
             Description = description,
             Location = location,
+            RegistrationDeadline = registrationDeadline,
             Start = start,
             End = end,
             TimeZone = startZone

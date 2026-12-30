@@ -203,19 +203,19 @@ public sealed class McpCalendarClientCreateEventTests
         => Assert.IsType<bool>(arguments[name]);
 
     private static NewEvent TimedEvent(DateOnly date)
-        => NewEvent.Create("Tea with the team", "Bring cake", "Kantinen",
+        => NewEvent.Create("Tea with the team", "Bring cake", "Kantinen", null,
             new EventTime { Date = date, Time = new TimeOnly(10, 0) },
             new EventTime { Date = date, Time = new TimeOnly(11, 0) },
             Stockholm, FixedNow);
 
     private static NewEvent TimedEventWithoutDetail(DateOnly date)
-        => NewEvent.Create("Tea with the team", null, null,
+        => NewEvent.Create("Tea with the team", null, null, null,
             new EventTime { Date = date, Time = new TimeOnly(10, 0) },
             new EventTime { Date = date, Time = new TimeOnly(11, 0) },
             Stockholm, FixedNow);
 
     private static NewEvent AllDayEvent(DateOnly start, DateOnly end)
-        => NewEvent.Create("Company offsite", null, null,
+        => NewEvent.Create("Company offsite", null, null, null,
             new EventTime { Date = start },
             new EventTime { Date = end },
             Stockholm, FixedNow);

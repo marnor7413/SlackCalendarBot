@@ -225,11 +225,38 @@ public sealed class NewEventTests
         Assert.Equal(end, ex.End);
     }
 
+    [Fact]
+    public void NewEvent_RegistrationDeadlineSet_IsKept_CAL011()
+    {
+        var deadline = new DateOnly(2027, 3, 15);
+
+        var ex = Create(registrationDeadline: deadline);
+
+        Assert.Equal(deadline, ex.RegistrationDeadline);
+    }
+
+    [Fact]
+    public void NewEvent_RegistrationDeadlineNotSet_IsNull_CAL011()
+    {
+        var ex = Create();
+
+        Assert.Null(ex.RegistrationDeadline);
+    }
+
+    [Fact]
+    public void NewEvent_PastRegistrationDeadline_IsAccepted_CAL011()
+    {
+        var ex = Create(registrationDeadline: new DateOnly(2027, 1, 1));
+
+        Assert.Equal(new DateOnly(2027, 1, 1), ex.RegistrationDeadline);
+    }
+
     // Default: a valid event today, 2027-03-30, 10:00-11:00 Europe/Stockholm, checked against a now in the past.
     private static NewEvent Create(
         string? summary = "Tea with the team",
         string? description = null,
         string? location = null,
+        DateOnly? registrationDeadline = null,
         EventTime? start = null,
         EventTime? end = null,
         string fallbackTimeZone = Stockholm,
@@ -238,6 +265,7 @@ public sealed class NewEventTests
             summary,
             description,
             location,
+            registrationDeadline,
             start ?? Timed(Stockholm, Day(2027, 3, 30), Time(10, 0)),
             end ?? Timed(Stockholm, Day(2027, 3, 30), Time(11, 0)),
             fallbackTimeZone,

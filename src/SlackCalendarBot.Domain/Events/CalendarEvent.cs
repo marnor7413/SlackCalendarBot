@@ -20,6 +20,9 @@ public sealed record CalendarEvent
     /// <summary>Physical or virtual location of the event, or null if it has none.</summary>
     public string? Location { get; init; }
 
+    /// <summary>The last day for registration, or null if the event has none.</summary>
+    public DateOnly? RegistrationDeadline { get; init; }
+
     /// <summary>The attendance status of the event.</summary>
     public required EventStatus Status { get; init; }
 
