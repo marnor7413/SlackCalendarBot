@@ -21,7 +21,7 @@ public static class AnnouncementInfrastructureExtensions
         services.AddSingleton<IValidateOptions<AnnouncementsOptions>, AnnouncementsOptionsValidator>();
 
         var connectionString = configuration.GetConnectionString("SlackCalendarBot");
-        if (string.IsNullOrEmpty(connectionString))
+        if (string.IsNullOrWhiteSpace(connectionString))
         {
             throw new InvalidOperationException("Connection string 'SlackCalendarBot' is missing. Please set ConnectionStrings:SlackCalendarBot in configuration or ConnectionStrings__SlackCalendarBot in environment variables.");
         }

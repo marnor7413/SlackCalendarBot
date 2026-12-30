@@ -16,11 +16,17 @@ public static class UserAppSettingsExtensions
     /// </summary>
     public static WebApplicationBuilder AddLocalUserAppSettings(this WebApplicationBuilder builder, string[] args)
     {
+        if (builder.Environment.IsDevelopment())
+        {
+            builder.Configuration
+                .AddJsonFile(
+                    $"appsettings.{builder.Environment.EnvironmentName}.user.json",
+                    optional: true,
+                    reloadOnChange: true)
+                .AddUserSecrets<Program>(optional: true);
+        }
+        
         builder.Configuration
-            .AddJsonFile(
-                $"appsettings.{builder.Environment.EnvironmentName}.user.json",
-                optional: true,
-                reloadOnChange: true)
             .AddEnvironmentVariables()
             .AddCommandLine(args);
 

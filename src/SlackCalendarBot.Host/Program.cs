@@ -10,7 +10,6 @@ using SlackCalendarBot.Host.Features.ListUpcomingEvents;
 using SlackCalendarBot.Infrastructure.Calendars;
 using SlackCalendarBot.Infrastructure.Extensions;
 using SlackCalendarBot.Infrastructure.Slack;
-using SlackNet;
 using SlackNet.AspNetCore;
 using SlackNet.Events;
 
