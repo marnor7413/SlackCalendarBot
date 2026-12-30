@@ -54,6 +54,13 @@ The host also binds the `Slack` configuration section:
 | `Slack:AppToken` | Yes | App-level token (starts with `xapp-`) |
 | `Slack:ChannelId` | Yes | ID of the appointed channel for mentions |
 
+The host also binds the `Announcements` configuration section:
+
+| Key | Required | Meaning |
+|---|---|---|
+| `Announcements:PollInterval` | No | How often the worker checks for reminders that are due (default `00:20:00`, stays well below an hour) |
+| `Announcements:PreviewDays` | No | How many days ahead the worker looks for events to remind about (default `28`; wider than `Calendar:DaysAhead` because registration deadlines can fall before the event) |
+
 The host also binds the `Llm` configuration section:
 
 | Key | Required | Meaning |
