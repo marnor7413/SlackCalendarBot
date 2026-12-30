@@ -34,12 +34,6 @@ Rules for interaction with members in Slack.
 - Rule: The bot never answers other bots or itself.
 - Why: Two bots could otherwise answer each other endlessly.
 
-### SLK-006: Plain language
-- Status: Active
-- Added: 2026-12-29
-- Rule: The bot writes short, plain Swedish without technical terms and requires no commands.
-- Why: Many members are not used to computers.
-
 ### SLK-007: When something goes wrong
 - Status: Active
 - Added: 2026-12-29
@@ -55,7 +49,7 @@ Rules for interaction with members in Slack.
 ### SLK-009: Slow answers
 - Status: Active
 - Added: 2026-12-29
-- Rule: If an answer takes more than 3 seconds, the bot writes "Ett ögonblick, jag kollar..." and replaces that text with the answer when it is ready.
+- Rule: If an answer takes more than 3 seconds, the bot first writes a short note in the member's language (LLM-001), for example "Ett ögonblick, jag kollar..." in Swedish, and replaces that text with the answer when it is ready.
 - Why: Members otherwise think the bot is broken and ask again.
 
 ### SLK-010: How to continue in a thread
@@ -65,3 +59,12 @@ Rules for interaction with members in Slack.
 - Why: The bot does not see messages that do not mention it.
 
 ## Retired rules
+
+### SLK-006: Plain language
+- Status: Retired
+- Added: 2026-12-29
+- Rule: The bot writes short, plain Swedish without technical terms and requires no commands.
+- Why: Many members are not used to computers.
+- Retired: 2026-12-30
+- Reason: The bot does not always write Swedish anymore; it replies in the member's language (LLM-001), which also keeps the short and plain style requirement.
+- Replaced by: LLM-001
