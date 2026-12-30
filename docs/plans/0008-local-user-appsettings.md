@@ -59,7 +59,7 @@ the repo) before planning:
       Corrupt-file behavior already proven by the probe (above); live check in
       phase 4.
 
-- [ ] 3. Document it in the README
+- [x] 3. Document it in the README
     - Goal: a "Local settings" section — file location, exact name under
       `dotnet run` (Development), never committed, override order (env vars and
       command line still win), corrupt-file behavior, and the note that a
@@ -83,6 +83,6 @@ the repo) before planning:
 
 ## Status
 
-- Last completed: phase 2.
-- Next step: phase 3 (README section).
+- Last completed: phase 3.
+- Next step: phase 4 (owner runs the live start).
 - Open questions: none — owner confirmed branch choice and exact code.

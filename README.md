@@ -101,6 +101,29 @@ dotnet user-secrets set --project src/SlackCalendarBot.Host "Llm:Model" "qwen3.8
 
 The configuration holds paths and urls only — never the client secret itself; it stays in its own file and is never logged. `src/SlackCalendarBot.Host/appsettings.json` ships placeholder values; a missing required key fails startup and names the key.
 
+### Local settings
+
+A third option for local runs: an optional `appsettings.{environment}.user.json` in `src/SlackCalendarBot.Host`, next to `appsettings.json`. Any key in it overrides `appsettings.json` and `appsettings.{environment}.json`; environment variables and command line arguments still win over it.
+
+`dotnet run` uses the `Development` launch profile, so the local file is named:
+
+```text
+src/SlackCalendarBot.Host/appsettings.Development.user.json
+```
+
+Example:
+
+```json
+{
+  "Llm": { "Model": "qwen3.8:27b" },
+  "Logging": { "LogLevel": { "Default": "Debug" } }
+}
+```
+
+The file is excluded from version control by `.gitignore` and is never copied to the published output. Use it for per-machine convenience values such as a log level or model name; keep secrets in environment variables or user secrets.
+
+A corrupt file fails startup, and the error names the full path of the file. A file that belongs to another environment — `appsettings.Development.user.json` while running as `Production`, for example — is simply not read.
+
 ## Running
 
 ```sh
