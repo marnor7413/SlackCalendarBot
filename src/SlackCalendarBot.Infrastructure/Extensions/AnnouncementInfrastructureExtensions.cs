@@ -1,7 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using SlackCalendarBot.Application.Features.AnnounceUpcomingEvents.Persistence;
+using SlackCalendarBot.Infrastructure.Configuration;
+using SlackCalendarBot.Infrastructure.Configuration.Validation;
 using SlackCalendarBot.Infrastructure.Persistence;
 using SlackCalendarBot.Infrastructure.Persistence.Repositories;
 
@@ -11,6 +14,12 @@ public static class AnnouncementInfrastructureExtensions
 {
     public static IServiceCollection AddAnnouncementInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
+        services.AddOptions<AnnouncementsOptions>()
+            .Bind(configuration.GetSection(AnnouncementsOptions.Section))
+            .ValidateOnStart();
+
+        services.AddSingleton<IValidateOptions<AnnouncementsOptions>, AnnouncementsOptionsValidator>();
+
         var connectionString = configuration.GetConnectionString("SlackCalendarBot");
         if (string.IsNullOrEmpty(connectionString))
         {
