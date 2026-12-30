@@ -36,6 +36,7 @@ This task implements the logic for identifying and sending calendar event remind
         - Error handling: Remove row on Slack error; keep Pending on timeout/unknown.
         - Configuration: `ConnectionStrings:SlackCalendarBot`, validated at startup.
     - Verification: Migration created. Integration tests using `mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04` skip locally and pass in GitHub Actions.
+      - Fix (2026-12-30): `MsSqlTestBase` built the Testcontainers container in its constructor, so `Build()` validated Docker before the `RUN_DATABASE_TESTS` check could run. The 7 tests failed instead of skipping on machines without Docker. The container is now built in `InitializeAsync()`, after the skip check. Verified locally: 74 total, 0 failed, 7 skipped.
 
 - [ ] 4. Slack messaging and background service
     - Goal: Implement scheduling and formatting of reminders.
@@ -53,4 +54,6 @@ This task implements the logic for identifying and sending calendar event remind
         - README.md updated with config and migration steps.
 
 ## Status
-- Next Step: Phase 4 - Slack messaging and background service.
+- Last completed phase: 3 (skip behavior verified locally 2026-12-30, after the MsSqlTestBase fix).
+- Next Step: Phase 4 - Slack messaging and background service. Work in progress, uncommitted; Host project does not compile yet (`ReminderBackgroundService` references a missing `ICalendarClient` and `Reminders` does not exist on the response type).
+- Open: full-solution `dotnet format --verify-no-changes` fails on pre-existing xUnit1051 violations in `SentReminderRepositoryTests.cs`; CI path with `RUN_DATABASE_TESTS="true"` not verified locally (no Docker).
