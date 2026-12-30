@@ -429,3 +429,6 @@ FodyWeavers.xsd
 client_secret*.json
 token.json
 tokens/
+
+# Local per-user settings overrides (never committed)
+appsettings.*.user.json

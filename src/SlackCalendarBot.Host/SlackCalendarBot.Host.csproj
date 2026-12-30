@@ -5,6 +5,15 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<None Update="appsettings.*.user.json"
+		      CopyToOutputDirectory="PreserveNewest"
+		      CopyToPublishDirectory="Never" />
+		<Content Update="appsettings.*.user.json"
+		         CopyToOutputDirectory="PreserveNewest"
+		         CopyToPublishDirectory="Never" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<ProjectReference Include="..\SlackCalendarBot.Application\SlackCalendarBot.Application.csproj" />
 		<ProjectReference Include="..\SlackCalendarBot.Infrastructure\SlackCalendarBot.Infrastructure.csproj" />
 	</ItemGroup>
