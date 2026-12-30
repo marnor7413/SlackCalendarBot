@@ -83,6 +83,7 @@ public sealed class ListUpcomingEventsTests
                 Summary = "National day",
                 Location = null,
                 Status = EventStatus.Confirmed,
+                Created = DateTimeOffset.UtcNow,
                 Start = new EventTime { Date = new DateOnly(2027, 1, 1), Time = null, TimeZone = null },
                 End = new EventTime { Date = new DateOnly(2027, 1, 1), Time = null, TimeZone = null },
             }

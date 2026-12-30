@@ -1,9 +1,10 @@
+using SlackCalendarBot.Application.Abstractions;
 using SlackNet;
 using SlackNet.WebApi;
 
 namespace SlackCalendarBot.Infrastructure.Slack;
 
-public sealed class SlackClient
+public sealed class SlackClient : ISlackClient
 {
     private readonly ISlackApiClient _apiClient;
 
@@ -12,13 +13,23 @@ public sealed class SlackClient
         _apiClient = apiClient;
     }
 
-    public async Task SendMessageAsync(string channelId, string text, string? threadTs = null)
+    public async Task SendMessageAsync(string channelId, string text, string? threadTs = null, CancellationToken cancellationToken = default)
     {
-        await _apiClient.Chat.PostMessage(new Message
+        try
         {
-            Channel = channelId,
-            Text = text,
-            ThreadTs = threadTs
-        });
+            await _apiClient.Chat.PostMessage(new Message
+            {
+                Channel = channelId,
+                Text = text,
+                ThreadTs = threadTs
+            }, cancellationToken);
+        }
+        // SlackNet throws SlackException only when Slack answered ok=false: the message
+        // definitely did not reach the channel, so it is safe to resend (ANN-010).
+        // Any other failure leaves the outcome unknown and must not be wrapped.
+        catch (SlackNet.SlackException slackError)
+        {
+            throw new SlackSendFailedException(slackError);
+        }
     }
 }

@@ -77,12 +77,19 @@ internal static class EventListParser
             return null;
         }
 
+        var createdRaw = GetString(entry, "created");
+        var created = createdRaw != null && DateTimeOffset.TryParse(createdRaw, CultureInfo.InvariantCulture, DateTimeStyles.None, out var createdMoment)
+            ? createdMoment
+            : DateTimeOffset.MinValue;
+
         return new CalendarEvent
         {
+            Created = created,
             Id = id,
             Summary = summary,
             Description = GetString(entry, "description"),
             Location = GetString(entry, "location"),
+            RegistrationDeadline = RegistrationDeadlineParser.Parse(GetString(entry, "description")),
             Status = status.Value,
             Start = startTime,
             End = endTime,

@@ -47,9 +47,40 @@ Announcing upcoming calendar events in Slack.
 - Why: The board posts these reminders by hand today.
 
 ### ANN-008: When registration reminders are sent
-- Status: Proposed
+- Status: Active
 - Added: 2026-12-28
 - Rule: 7 days before the deadline and on the deadline day, at 09:00 Swedish time.
 - Why: Members need time to decide, and a last chance to register.
+
+
+### ANN-009: Reminder one hour before
+- Status: Active
+- Added: 2026-12-29
+- Rule: For events with a start time, the bot also reminds about one hour before the start. All-day events get no such reminder. It is skipped if the event was already announced less than two hours earlier.
+- Why: Members should not miss an event on the day, but not get two messages close together.
+
+### ANN-010: Missed reminders
+- Status: Active
+- Added: 2026-12-30
+- Rule: If a reminder could not be sent when it was due, because the bot was not running or Slack answered with an error, the bot tries again, but only on the same day and before the event starts. Otherwise it is skipped. If it is unclear whether Slack received the reminder, it is not sent again. An event that has never been announced is then handled by ANN-003.
+- Why: A late reminder is better than none, but an outdated one is confusing and a repeated one is annoying.
+
+### ANN-011: Events over several days
+- Status: Active
+- Added: 2026-12-29
+- Rule: Reminders are sent only for the first day.
+- Why: Members who take part already know that it continues.
+
+### ANN-012: What a reminder contains
+- Status: Active
+- Added: 2026-12-29
+- Rule: A reminder shows how soon the event is, the title, weekday, date, start and end time if there are any, and the place if there is one.
+- Why: Members must understand it without looking anything up.
+
+### ANN-013: The LLM words the reminders
+- Status: Active
+- Added: 2026-12-30
+- Rule: The bot has the LLM word the reminder in Swedish, using only the stored facts of the event. The reminder is always sent: if the LLM has not answered within the configured time, or the text is missing or wrong facts, or is longer than the configured maximum, the bot sends the standard template instead. The time limit and the maximum length are settings, never fixed in code.
+- Why: Members get a reminder even when the LLM is slow or wrong, and the facts stay exact (ANN-006).
 
 ## Retired rules

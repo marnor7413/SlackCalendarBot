@@ -54,6 +54,28 @@ The host also binds the `Slack` configuration section:
 | `Slack:AppToken` | Yes | App-level token (starts with `xapp-`) |
 | `Slack:ChannelId` | Yes | ID of the appointed channel for mentions |
 
+The host also binds the `Announcements` configuration section:
+
+| Key | Required | Meaning |
+|---|---|---|
+| `Announcements:PollInterval` | No | How often the worker checks for reminders that are due (default `00:20:00`, stays well below an hour) |
+| `Announcements:PreviewDays` | No | How many days ahead the worker looks for events to remind about (default `28`; wider than `Calendar:DaysAhead` because registration deadlines can fall before the event) |
+
+The host also binds the `Llm` configuration section:
+
+| Key | Required | Meaning |
+|---|---|---|
+| `Llm:Endpoint` | Yes | OpenAI-compatible endpoint of the local LLM server (Ollama), e.g. `http://localhost:11434/v1` |
+| `Llm:Model` | Yes | Model used to word the reminders, e.g. `qwen3.8:27b` |
+| `Llm:Timeout` | No | Time allowed per LLM call (default `00:00:30`); on timeout the fixed template is sent |
+| `Llm:MaxCharacters` | No | Maximum length of the LLM text (default `300`); over length the fixed template is sent |
+
+The host also reads the `ConnectionStrings` configuration section:
+
+| Key | Required | Meaning |
+|---|---|---|
+| `ConnectionStrings:SlackCalendarBot` | Yes | SQL Server connection string for the stored reminders. Missing key fails startup and names the key |
+
 
 Set them via environment variables (`__` separates sections, works locally and in Kubernetes):
 
@@ -65,6 +87,9 @@ export Calendar__CalendarId=primary
 export Slack__BotToken=xoxb-your-bot-token
 export Slack__AppToken=xapp-your-app-token
 export Slack__ChannelId=C12345678
+export Llm__Endpoint=http://localhost:11434/v1
+export Llm__Model=qwen3.8:27b
+export ConnectionStrings__SlackCalendarBot=Server=localhost;Database=SlackCalendarBot;User Id=sa;Password=your-password;TrustServerCertificate=True
 ```
 
 or, for a local run, via user secrets (same keys, no `__`):
@@ -77,9 +102,35 @@ dotnet user-secrets set --project src/SlackCalendarBot.Host "Calendar:CalendarId
 dotnet user-secrets set --project src/SlackCalendarBot.Host "Slack:BotToken" "xoxb-your-bot-token"
 dotnet user-secrets set --project src/SlackCalendarBot.Host "Slack:AppToken" "xapp-your-app-token"
 dotnet user-secrets set --project src/SlackCalendarBot.Host "Slack:ChannelId" "C12345678"
+dotnet user-secrets set --project src/SlackCalendarBot.Host "Llm:Endpoint" "http://localhost:11434/v1"
+dotnet user-secrets set --project src/SlackCalendarBot.Host "Llm:Model" "qwen3.8:27b"
+dotnet user-secrets set --project src/SlackCalendarBot.Host "ConnectionStrings:SlackCalendarBot" "Server=localhost;Database=SlackCalendarBot;User Id=sa;Password=your-password;TrustServerCertificate=True"
 ```
 
 The configuration holds paths and urls only — never the client secret itself; it stays in its own file and is never logged. `src/SlackCalendarBot.Host/appsettings.json` ships placeholder values; a missing required key fails startup and names the key.
+
+### Local settings
+
+A third option for local runs in the `Development` environment: an optional `appsettings.{environment}.user.json` in `src/SlackCalendarBot.Host`, next to `appsettings.json`. Any key in it overrides `appsettings.json` and `appsettings.{environment}.json`; user secrets, environment variables and command line arguments still win over it.
+
+`dotnet run` uses the `Development` launch profile, so the local file is named:
+
+```text
+src/SlackCalendarBot.Host/appsettings.Development.user.json
+```
+
+Example:
+
+```json
+{
+  "Llm": { "Model": "qwen3.8:27b" },
+  "Logging": { "LogLevel": { "Default": "Debug" } }
+}
+```
+
+The file is excluded from version control by `.gitignore` and is never copied to the published output. Use it for per-machine convenience values such as a log level or model name; keep secrets in environment variables or user secrets.
+
+A corrupt file fails startup, and the error names the full path of the file. A file that belongs to another environment — `appsettings.Development.user.json` while running as `Production`, for example — is simply not read.
 
 ## Running
 
@@ -133,6 +184,17 @@ Failures:
 - Missing required configuration key → startup failure naming the missing keys.
 - Missing or unreadable secret file → `500` `ProblemDetails` naming only `Calendar:ClientSecretPath`.
 - MCP error → `500` `ProblemDetails` with the MCP error text, no stack traces.
+
+### Database
+
+The bot stores its reminder state in SQL Server; the key is `ConnectionStrings:SlackCalendarBot` above. The schema ships as an EF Core migration — apply it once, and again whenever new migrations land:
+
+```sh
+dotnet tool install --global dotnet-ef --version '10.*'
+dotnet ef database update --project src/SlackCalendarBot.Infrastructure --startup-project src/SlackCalendarBot.Host
+```
+
+The command needs the same `ConnectionStrings` value in scope as the app (environment variable or user secrets), and works without the bot running.
 
 ## Development commands
 

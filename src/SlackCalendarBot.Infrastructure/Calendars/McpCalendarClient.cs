@@ -103,7 +103,15 @@ public class McpCalendarClient : ICalendarClient
             ["notificationLevel"] = "NONE"
         };
 
-        if (newEvent.Description is { } description)
+        // CAL-011: the deadline is stored on the calendar as a description line, appended to any existing text.
+        if (newEvent.RegistrationDeadline is { } deadline)
+        {
+            var deadlineLine = $"Anmälan senast {deadline:yyyy-MM-dd}";
+            arguments["description"] = newEvent.Description is { } description
+                ? $"{description}\n{deadlineLine}"
+                : deadlineLine;
+        }
+        else if (newEvent.Description is { } description)
         {
             arguments["description"] = description;
         }

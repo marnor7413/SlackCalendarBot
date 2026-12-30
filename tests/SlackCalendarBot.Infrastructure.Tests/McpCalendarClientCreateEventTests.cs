@@ -69,6 +69,22 @@ public sealed class McpCalendarClientCreateEventTests
     }
 
     [Fact]
+    public async Task CreateEventAsync_RegistrationDeadlineWithExistingDescription_AppendsDeadlineLine_CAL011()
+    {
+        var arguments = await CreateAndCapture(Client(), TimedEvent(new DateOnly(2027, 7, 15), new DateOnly(2027, 7, 1)));
+
+        Assert.Equal("Bring cake\nAnmälan senast 2027-07-01", GetStringArgument(arguments, "description"));
+    }
+
+    [Fact]
+    public async Task CreateEventAsync_RegistrationDeadlineWithoutDescription_SetsDescriptionLine_CAL011()
+    {
+        var arguments = await CreateAndCapture(Client(), TimedEventWithoutDetail(new DateOnly(2027, 7, 15), new DateOnly(2027, 7, 1)));
+
+        Assert.Equal("Anmälan senast 2027-07-01", GetStringArgument(arguments, "description"));
+    }
+
+    [Fact]
     public async Task CreateEventAsync_OneDayAllDayEvent_SendsDateOnlyBoundsWithExclusiveEnd()
     {
         var arguments = await CreateAndCapture(Client(), AllDayEvent(new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 1)));
@@ -202,20 +218,20 @@ public sealed class McpCalendarClientCreateEventTests
     private static bool GetBoolArgument(Dictionary<string, object?> arguments, string name)
         => Assert.IsType<bool>(arguments[name]);
 
-    private static NewEvent TimedEvent(DateOnly date)
-        => NewEvent.Create("Tea with the team", "Bring cake", "Kantinen",
+    private static NewEvent TimedEvent(DateOnly date, DateOnly? registrationDeadline = null)
+        => NewEvent.Create("Tea with the team", "Bring cake", "Kantinen", registrationDeadline,
             new EventTime { Date = date, Time = new TimeOnly(10, 0) },
             new EventTime { Date = date, Time = new TimeOnly(11, 0) },
             Stockholm, FixedNow);
 
-    private static NewEvent TimedEventWithoutDetail(DateOnly date)
-        => NewEvent.Create("Tea with the team", null, null,
+    private static NewEvent TimedEventWithoutDetail(DateOnly date, DateOnly? registrationDeadline = null)
+        => NewEvent.Create("Tea with the team", null, null, registrationDeadline,
             new EventTime { Date = date, Time = new TimeOnly(10, 0) },
             new EventTime { Date = date, Time = new TimeOnly(11, 0) },
             Stockholm, FixedNow);
 
     private static NewEvent AllDayEvent(DateOnly start, DateOnly end)
-        => NewEvent.Create("Company offsite", null, null,
+        => NewEvent.Create("Company offsite", null, null, null,
             new EventTime { Date = start },
             new EventTime { Date = end },
             Stockholm, FixedNow);

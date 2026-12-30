@@ -1,0 +1,67 @@
+# Business rules: LLM
+
+How the LLM speaks, what it may calculate, and which tools it has.
+
+## Current rules
+
+### LLM-001: Reply in the member's language
+- Status: Active
+- Added: 2026-12-30
+- Rule: When the member writes to the bot in Swedish, the bot replies in Swedish; when the member writes in another language, the bot replies in English. The language is decided for each message, not remembered across the conversation.
+- Why: Every member should be able to converse in the language they use, and the bot should stay easy to use for members who are not used to computers (SLK-007, SLK-008).
+
+### LLM-002: Stored event text is always Swedish
+- Status: Active
+- Added: 2026-12-30
+- Rule: Text that is stored on a calendar event is always Swedish, regardless of the language the member wrote in: the title, the description, and the registration deadline line (CAL-011).
+- Why: Everything that is read back from the calendar, such as lists and reminders, stays consistent in one language (ANN-013).
+
+### LLM-003: Channel announcements are always Swedish
+- Status: Active
+- Added: 2026-12-30
+- Rule: Reminders and announcements in the channel are always Swedish, even if the bot has also been addressed in another language.
+- Why: An announcement answers no one, and ANN-013 mandates Swedish reminder wording.
+
+### LLM-004: The LLM implementation supports tools
+- Status: Active
+- Added: 2026-12-30
+- Rule: The LLM implementation must support tools, so that capabilities such as LLM-005 and LLM-006 can be added without changing the conversation flow.
+- Why: New capabilities should be easy to extend.
+
+### LLM-005: Date and time calculations are done by a tool
+- Status: Active
+- Added: 2026-12-30
+- Rule: The bot has a date and time tool that computes the number of days between two dates; adds or subtracts days, weeks or months to a date; gives the weekday of a date; adds or subtracts hours and minutes to a date and time, for example the end time from a start time and a duration; and the time between two points in time. All calculations use the configured time zone (`Calendar:TimeZone`), so the change between summer and winter time is handled.
+- Why: A wrong date means that members miss the event, and daylight saving time changes the offset.
+
+### LLM-006: Calculator tool
+- Status: Active
+- Added: 2026-12-30
+- Rule: The bot has a calculator tool for addition, subtraction, multiplication, division, parentheses and percentages. Calculations use decimal, not floating point. Division by zero and invalid input return a clear error message to the LLM, not an exception.
+- Why: Decimal arithmetic is exact for values such as money, and the error message can be told to the member in plain words (SLK-007, SLK-008) instead of a crash.
+
+### LLM-007: The LLM never calculates
+- Status: Active
+- Added: 2026-12-30
+- Rule: Event data comes only from the calendar. Dates, weekdays, times and sums are calculated by code, through LLM-005 or LLM-006, never by the LLM itself. If the bot does not know something, it says so instead of guessing.
+- Why: A wrong date means that members miss the event, and the LLM could otherwise invent numbers.
+
+### LLM-008: Which tool for which calculation
+- Status: Active
+- Added: 2026-12-30
+- Rule: Dates and times always go through the date and time tool (LLM-005), never through the calculator. The calculator (LLM-006) is only used for numbers related to an event, for example the cost per person. General math questions are out of scope (LLM-009).
+- Why: Mixing the two would make dates unreliable and keep the calculator inside the bot's purpose.
+
+### LLM-009: Stay within the bot's purpose
+- Status: Active
+- Added: 2026-12-30
+- Rule: For requests outside the bot's purpose, such as changing its tone, answering general questions like who is the president of the USA, searching the web, writing an application, or general math (LLM-008), the bot tells the member that it keeps the discussion within its purpose. It does so in the member's language (LLM-001) and tells what it can help with (SLK-008).
+- Why: The bot remains an assistant for the calendar events, and members should not expect it to do other work.
+
+### LLM-010: Short and plain writing
+- Status: Active
+- Added: 2026-12-30
+- Rule: Regardless of the language, the bot writes short and plain, without technical terms, and requires no commands (SLK-007, SLK-008).
+- Why: Many members are not used to computers (formerly SLK-006).
+
+## Retired rules

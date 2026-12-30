@@ -61,6 +61,72 @@ public sealed class EventListParserTests
     }
 
     [Fact]
+    public void Parse_EntryWithDeadlineLine_MapsRegistrationDeadline_CAL011()
+    {
+        var json = """
+            {
+              "events": [
+                {
+                  "id": "evt-1",
+                  "summary": "Tea with the team",
+                  "description": "Bring cake\nAnmälan senast 2027-01-20",
+                  "start": { "date": "2027-01-05" },
+                  "end": { "date": "2027-01-05" }
+                }
+              ]
+            }
+            """;
+
+        var calendarEvent = Assert.Single(EventListParser.Parse(json, "UTC"));
+
+        Assert.Equal(new DateOnly(2027, 1, 20), calendarEvent.RegistrationDeadline);
+    }
+
+    [Fact]
+    public void Parse_EntryWithoutDeadlineLine_HasNoRegistrationDeadline_CAL011()
+    {
+        var json = """
+            {
+              "events": [
+                {
+                  "id": "evt-1",
+                  "summary": "Tea with the team",
+                  "description": "Bring cake",
+                  "start": { "date": "2027-01-05" },
+                  "end": { "date": "2027-01-05" }
+                }
+              ]
+            }
+            """;
+
+        var calendarEvent = Assert.Single(EventListParser.Parse(json, "UTC"));
+
+        Assert.Null(calendarEvent.RegistrationDeadline);
+    }
+
+    [Fact]
+    public void Parse_EntryWithMalformedDeadlineLine_HasNoRegistrationDeadline_CAL011()
+    {
+        var json = """
+            {
+              "events": [
+                {
+                  "id": "evt-1",
+                  "summary": "Tea with the team",
+                  "description": "Anmälan senast nästa måndag",
+                  "start": { "date": "2027-01-05" },
+                  "end": { "date": "2027-01-05" }
+                }
+              ]
+            }
+            """;
+
+        var calendarEvent = Assert.Single(EventListParser.Parse(json, "UTC"));
+
+        Assert.Null(calendarEvent.RegistrationDeadline);
+    }
+
+    [Fact]
     public void Parse_TimedEventWithoutOffsetOrTimeZone_FallsBackToDefaultTimeZone()
     {
         var json = """

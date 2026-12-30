@@ -53,6 +53,7 @@ These rules are specific to SlackCalendarBot and take precedence over the genera
 - **Server time zone:** Never use the server's local time zone to interpret, calculate or display event times.
 - **LLM output is untrusted input:** Parse it into a typed model and validate it before use. If parsing or validation fails, do not create an event and report the error in Slack.
 - **LLM configuration:** Read the endpoint and model name from configuration only. Never hardcode them.
+- **Storage:** SQL Server through EF Core. Never SQLite or EF Core InMemory, not even in tests.
 
 ## Business rules
 
@@ -64,6 +65,13 @@ Business rules live in `docs/business-rules/`.
 - When I confirm a new, changed or retired rule, update the area file in the same change as the code.
 - You may add rules as Proposed. Only I can make a rule Active or Retired.
 - Mention the rule ID in tests that verify a rule.
+
+## Evaluation journal
+
+`docs/evaluation.md` is a shared journal.
+
+- It is append-only. When asked to record an entry, add rows to the correct table. Never rewrite or replace existing content.
+- If existing content is changed or overwritten, report it and revert it with `git restore docs/evaluation.md`. Do not silently fix it.
 
 ## Commands
 Run from the directory that contains the solution file.

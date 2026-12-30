@@ -23,7 +23,7 @@ public sealed class CreateCalendarEventTests
             .Returns(created);
         var useCase = new CreateCalendarEvent(calendarClient, new FixedTimeProvider(FixedNow));
 
-        var result = await useCase.ExecuteAsync("Tea with the team", null, null, Start(), End(), "cal-1", Stockholm, CancellationToken.None);
+        var result = await useCase.ExecuteAsync("Tea with the team", null, null, null, Start(), End(), "cal-1", Stockholm, CancellationToken.None);
 
         Assert.Same(created, result);
     }
@@ -42,12 +42,13 @@ public sealed class CreateCalendarEventTests
             });
         var useCase = new CreateCalendarEvent(calendarClient, new FixedTimeProvider(FixedNow));
 
-        await useCase.ExecuteAsync("Tea with the team", "Bring cake", "Kantinen", Timeless(Date(2027, 1, 15)), Timeless(Date(2027, 1, 15)), "cal-1", Stockholm, CancellationToken.None);
+        await useCase.ExecuteAsync("Tea with the team", "Bring cake", "Kantinen", Date(2027, 1, 15), Timeless(Date(2027, 1, 15)), Timeless(Date(2027, 1, 15)), "cal-1", Stockholm, CancellationToken.None);
 
         Assert.NotNull(newEvent);
         Assert.Equal("Tea with the team", newEvent!.Summary);
         Assert.Equal("Bring cake", newEvent.Description);
         Assert.Equal("Kantinen", newEvent.Location);
+        Assert.Equal(Date(2027, 1, 15), newEvent.RegistrationDeadline);
         // Neither start nor end stated a time zone; the fallback zone must win.
         Assert.Equal(Stockholm, newEvent.TimeZone);
         await calendarClient.Received(1).CreateEventAsync("cal-1", Arg.Any<NewEvent>(), Arg.Any<CancellationToken>());
@@ -59,7 +60,7 @@ public sealed class CreateCalendarEventTests
         var calendarClient = Substitute.For<ICalendarClient>();
         var useCase = new CreateCalendarEvent(calendarClient, new FixedTimeProvider(FixedNow));
 
-        await Assert.ThrowsAsync<NewEventRejectedException>(async () => await useCase.ExecuteAsync("  ", null, null, Start(), End(), "cal-1", Stockholm, CancellationToken.None));
+        await Assert.ThrowsAsync<NewEventRejectedException>(async () => await useCase.ExecuteAsync("  ", null, null, null, Start(), End(), "cal-1", Stockholm, CancellationToken.None));
 
         await calendarClient.DidNotReceive().CreateEventAsync(Arg.Any<string>(), Arg.Any<NewEvent>(), Arg.Any<CancellationToken>());
     }
@@ -72,7 +73,7 @@ public sealed class CreateCalendarEventTests
         var calendarClient = Substitute.For<ICalendarClient>();
         var useCase = new CreateCalendarEvent(calendarClient, new FixedTimeProvider(FixedNow));
 
-        await Assert.ThrowsAsync<NewEventRejectedException>(async () => await useCase.ExecuteAsync("Tea with the team", null, null, start, end, "cal-1", Stockholm, CancellationToken.None));
+        await Assert.ThrowsAsync<NewEventRejectedException>(async () => await useCase.ExecuteAsync("Tea with the team", null, null, null, start, end, "cal-1", Stockholm, CancellationToken.None));
 
         await calendarClient.DidNotReceive().CreateEventAsync(Arg.Any<string>(), Arg.Any<NewEvent>(), Arg.Any<CancellationToken>());
     }
@@ -86,7 +87,7 @@ public sealed class CreateCalendarEventTests
             .ThrowsAsync(new EventCreationRequiresApprovalException());
         var useCase = new CreateCalendarEvent(calendarClient, new FixedTimeProvider(FixedNow));
 
-        await Assert.ThrowsAsync<EventCreationRequiresApprovalException>(async () => await useCase.ExecuteAsync("Tea with the team", null, null, Start(), End(), "cal-1", Stockholm, CancellationToken.None));
+        await Assert.ThrowsAsync<EventCreationRequiresApprovalException>(async () => await useCase.ExecuteAsync("Tea with the team", null, null, null, Start(), End(), "cal-1", Stockholm, CancellationToken.None));
 
         await calendarClient.Received(1).CreateEventAsync(Arg.Any<string>(), Arg.Any<NewEvent>(), Arg.Any<CancellationToken>());
     }
@@ -100,7 +101,7 @@ public sealed class CreateCalendarEventTests
             .ThrowsAsync(new EventCreationOutcomeUnknownException());
         var useCase = new CreateCalendarEvent(calendarClient, new FixedTimeProvider(FixedNow));
 
-        await Assert.ThrowsAsync<EventCreationOutcomeUnknownException>(async () => await useCase.ExecuteAsync("Tea with the team", null, null, Start(), End(), "cal-1", Stockholm, CancellationToken.None));
+        await Assert.ThrowsAsync<EventCreationOutcomeUnknownException>(async () => await useCase.ExecuteAsync("Tea with the team", null, null, null, Start(), End(), "cal-1", Stockholm, CancellationToken.None));
 
         await calendarClient.Received(1).CreateEventAsync(Arg.Any<string>(), Arg.Any<NewEvent>(), Arg.Any<CancellationToken>());
     }
@@ -122,6 +123,7 @@ public sealed class CreateCalendarEventTests
         Id = "evt-2",
         Summary = "Tea with the team",
         Status = EventStatus.Confirmed,
+        Created = DateTimeOffset.UtcNow,
         Start = new EventTime { Date = new DateOnly(2027, 1, 15), Time = new TimeOnly(9, 30), TimeZone = Stockholm },
         End = new EventTime { Date = new DateOnly(2027, 1, 15), Time = new TimeOnly(10, 30), TimeZone = Stockholm },
     };
