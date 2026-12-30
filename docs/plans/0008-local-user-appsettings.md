@@ -30,7 +30,7 @@ the repo) before planning:
 
 ## Phases
 
-- [ ] 1. Ignore the user file and ship it to the output folder
+- [x] 1. Ignore the user file and ship it to the output folder
     - Goal: `.gitignore` excludes the pattern; the Host `csproj` copies the file
       to the output directory when present and never publishes it.
     - Affected files: `.gitignore`; `src/SlackCalendarBot.Host/SlackCalendarBot.Host.csproj`.
@@ -41,7 +41,7 @@ the repo) before planning:
          `bin/Debug/net10.0/` after a build (then delete it).
       3. Build + tests + `dotnet format --verify-no-changes` pass.
 
-- [ ] 2. Load the user file in `Program.cs`
+- [x] 2. Load the user file in `Program.cs`
     - Goal: the user file is added as an optional, reload-on-change source after
       `appsettings.{Env}.json`; env vars and command line re-added afterwards so
       they still win. Corrupt file fails startup, naming the file.
@@ -83,6 +83,6 @@ the repo) before planning:
 
 ## Status
 
-- Last completed: none.
-- Next step: phase 1.
+- Last completed: phase 2.
+- Next step: phase 3 (README section).
 - Open questions: none — owner confirmed branch choice and exact code.

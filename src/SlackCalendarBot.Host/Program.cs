@@ -15,6 +15,15 @@ using SlackNet.AspNetCore;
 using SlackNet.Events;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Configuration
+    .AddJsonFile(
+        $"appsettings.{builder.Environment.EnvironmentName}.user.json",
+        optional: true,
+        reloadOnChange: true)
+    .AddEnvironmentVariables()
+    .AddCommandLine(args);
+
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddGoogleCalendarInfrastructure(builder.Configuration);
 builder.Services.AddSlackInfrastructure(builder.Configuration);
