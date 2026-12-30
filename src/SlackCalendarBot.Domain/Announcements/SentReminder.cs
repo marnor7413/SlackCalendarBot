@@ -10,4 +10,5 @@ public sealed class SentReminder
     public ReminderType Type { get; set; }
     public SentReminderStatus Status { get; set; }
     public DateTimeOffset CreatedAtUtc { get; set; }
+    public DateTimeOffset? SentAtUtc { get; set; }
 }

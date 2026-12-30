@@ -24,12 +24,20 @@ namespace SlackCalendarBot.Infrastructure.Migrations
                     StartAsText = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
                     Type = table.Column<int>(type: "int", nullable: false),
                     Status = table.Column<int>(type: "int", nullable: false),
-                    CreatedAtUtc = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false)
+                    CreatedAtUtc = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
+                    SentAtUtc = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: true)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_SentReminders", x => x.Id);
                 });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_SentReminders_EventId_StartAsText_Type",
+                schema: "scb",
+                table: "SentReminders",
+                columns: new[] { "EventId", "StartAsText", "Type" },
+                unique: true);
         }
 
         /// <inheritdoc />

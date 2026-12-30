@@ -7,8 +7,11 @@ public sealed class AnnouncementDbContextFactory : IDesignTimeDbContextFactory<A
 {
     public AnnouncementDbContext CreateDbContext(string[] args)
     {
+        var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__SlackCalendarBot") 
+            ?? "Server=(localdb)\\mssqllocaldb;Database=SlackCalendarBot;Trusted_Connection=True;MultipleActiveResultSets=true";
+
         var optionsBuilder = new DbContextOptionsBuilder<AnnouncementDbContext>();
-        optionsBuilder.UseSqlServer("Server=(localdb)\\mssqllocaldb;Database=SlackCalendarBot;Trusted_Connection=True;MultipleActiveResultSets=true");
+        optionsBuilder.UseSqlServer(connectionString);
 
         return new AnnouncementDbContext(optionsBuilder.Options);
     }

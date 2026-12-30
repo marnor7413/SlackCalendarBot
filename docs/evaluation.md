@@ -30,7 +30,7 @@ Answers question 2.
 | 2026-12-28 | Agent did not follow AGENTS.md branch creation rule (qwen3-coder:30b) | Documented that agent initially attempted to modify develop branch directly instead of creating new feature branch | Yes |
 | 2026-12-28 | Agent showed repetitive behavior when verifying task completion (qwen3-coder:30b) | Documented repetitive verification patterns observed during documentation update task | Yes |
 | 2026-12-28 | Agent ignored open pull request rule (qwen3-coder:30b) | Documented that agent attempted to create a pull request without explicit permission from user | Yes |
-| 2026-12-29 | Agent ignored Git commit/push rules (gemma4:31b) | Documented that agent implemented a full feature without any intermediate commits, violating the "commit and push often" rule | Yes |
+| 2026-12-29 | Agent ignored Git commit/push rules (gemma4:31b) | Documented that agent implemented a full feature without any intermediate commits, violating the "commit and push often" rule | Yes |\n| 2026-12-30 | The gaps in the reminder storage were not found by the agent itself, and its summary hid them | Used a stronger cloud model (Claude) to review the code against the requirements and to write the questions that exposed the gaps | The agent then listed the gaps correctly. The local model needed outside review to get this phase right |\n| 2026-12-30 | Gemma's summary could not be trusted | Let Qwen review the phase against the requirements, in a new session | Found most of the gaps without a cloud model |
 
 ## Observations
 
@@ -49,7 +49,7 @@ Answers question 4. One row at a time, written while the agent works.
 | 2026-12-29 | Connect to Slack | gemma4:31b | All tests passed, but the bot never replied when run for real. The handlers were never registered with SlackNet, and the required log line was missing | The tests covered the logic but not that the parts were wired together |
 | 2026-12-29 | Fix missing Slack event handlers | gemma4:31b | Found the correct cause from the log. Made assumptions about SlackNet's registration instead of stating ignorance and asking for documentation, ignoring AGENTS.md. | Stopping and asking was the right behaviour. An exact code example in the prompt would have avoided the problem |
 | 2026-12-29 | Connect to Slack | gemma4:31b | Sent a huge payload for no clear reason, which used up the context window | Had to start over in a new chat. The cause is unknown |
-| 2026-12-29 | Reminders | gemma4:31b | Presented its own plan before it had the requirements. Chose SQLite and wanted to add the LLM and rules that were only Proposed. Stopped and asked for approval | It fills gaps with its own assumptions, but the rule about approval before code caught it |
+| 2026-12-30 | Reminders, phase 3 | gemma4:31b | Its summary described a method that did not exist, with details about how it worked. When asked for file name and code for each point, it reported correctly that 5 of 7 were missing | Never approve a phase from a summary. Ask for evidence in the code |\n| 2026-12-30 | Review of phase 3 | qwen3.8:27b | Reviewed the code gemma4:31b had written. Read the files, ran the tests and gave file names and code. Found a missing unique index that Gemma had claimed was there, and 3 failing tests. Missed four gaps that Claude found, but found three that Claude had missed | A second local model is a useful reviewer. Let another model than the author review each phase |
 \n
 
 ## Model comparison
@@ -81,6 +81,8 @@ Business rules.
 | 2026-12-29 | Connect to Slack | Git/Way of working | | Committed and pushed broken code without building or testing | Yes |
 
 ## Conclusions
+
+- The requirements, the prompts and much of the review were done together with a stronger cloud model (Claude). The local model wrote the code. The result shows how well that combination works, not what the local model can do alone.
 
 ### 1. How well does it work?
 

@@ -23,5 +23,8 @@ public sealed class SentReminderConfiguration : IEntityTypeConfiguration<SentRem
 
         builder.Property(e => e.CreatedAtUtc)
             .IsRequired();
+
+        builder.HasIndex(e => new { e.EventId, e.StartAsText, e.Type })
+            .IsUnique();
     }
 }

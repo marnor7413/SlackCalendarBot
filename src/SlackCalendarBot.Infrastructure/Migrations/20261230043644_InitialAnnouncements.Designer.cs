@@ -12,7 +12,7 @@ using SlackCalendarBot.Infrastructure.Persistence;
 namespace SlackCalendarBot.Infrastructure.Migrations
 {
     [DbContext(typeof(AnnouncementDbContext))]
-    [Migration("20261230035445_InitialAnnouncements")]
+    [Migration("20261230043644_InitialAnnouncements")]
     partial class InitialAnnouncements
     {
         /// <inheritdoc />
@@ -40,6 +40,9 @@ namespace SlackCalendarBot.Infrastructure.Migrations
                         .HasColumnType("nvarchar(100)")
                         .UseCollation("Latin1_General_100_BIN2");
 
+                    b.Property<DateTimeOffset?>("SentAtUtc")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<string>("StartAsText")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -52,6 +55,9 @@ namespace SlackCalendarBot.Infrastructure.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("EventId", "StartAsText", "Type")
+                        .IsUnique();
 
                     b.ToTable("SentReminders", "scb");
                 });

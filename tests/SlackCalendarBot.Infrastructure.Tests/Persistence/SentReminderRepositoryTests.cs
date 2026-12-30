@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using SlackCalendarBot.Application.Features.AnnounceUpcomingEvents.Persistence;
 using SlackCalendarBot.Domain.Announcements;
@@ -10,7 +12,157 @@ namespace SlackCalendarBot.Infrastructure.Tests.Persistence;
 public sealed class SentReminderRepositoryTests : MsSqlTestBase
 {
     [Fact]
-    public async Task SaveReminderAsync_ShouldPersistReminder()
+    public async Task SavePendingReminderAsync_ShouldPersistReminder()
+    {
+        // Arrange
+        using var context = await CreateDbContextAsync();
+        var repository = new SentReminderRepository(context);
+        var reminder = new SentReminder
+        {
+            Id = Guid.NewGuid(),
+            EventId = "evt_123",
+            StartAsText = "2026-12-31 10:00",
+            Type = ReminderType.OneHour,
+            Status = SentReminderStatus.Pending,
+            CreatedAtUtc = DateTimeOffset.UtcNow
+        };
+
+        // Act
+        var result = await repository.SavePendingReminderAsync(reminder);
+
+        // Assert
+        Assert.True(result);
+        var reminders = await repository.GetRemindersForEventsAsync(new[] { "evt_123" });
+        Assert.Single(reminders);
+        Assert.Equal("evt_123", reminders[0].EventId);
+    }
+
+    [Fact]
+    public async Task SavePendingReminderAsync_ShouldReturnFalse_WhenAlreadyExists()
+    {
+        // Arrange
+        using var context = await CreateDbContextAsync();
+        var repository = new SentReminderRepository(context);
+        var reminder1 = new SentReminder
+        {
+            Id = Guid.NewGuid(),
+            EventId = "evt_123",
+            StartAsText = "2026-12-31 10:00",
+            Type = ReminderType.OneHour,
+            Status = SentReminderStatus.Pending,
+            CreatedAtUtc = DateTimeOffset.UtcNow
+        };
+        await repository.SavePendingReminderAsync(reminder1);
+
+        var reminder2 = new SentReminder
+        {
+            Id = Guid.NewGuid(),
+            EventId = "evt_123",
+            StartAsText = "2026-12-31 10:00",
+            Type = ReminderType.OneHour,
+            Status = SentReminderStatus.Pending,
+            CreatedAtUtc = DateTimeOffset.UtcNow
+        };
+
+        // Act
+        var result = await repository.SavePendingReminderAsync(reminder2);
+
+        // Assert
+        Assert.False(result);
+        var reminders = await repository.GetRemindersForEventsAsync(new[] { "evt_123" });
+        Assert.Single(reminders);
+    }
+
+    [Fact]
+    public async Task SavePendingReminderAsync_ShouldBeCaseSensitive_BasedOnCollation()
+    {
+        // Arrange
+        using var context = await CreateDbContextAsync();
+        var repository = new SentReminderRepository(context);
+        var reminder1 = new SentReminder
+        {
+            Id = Guid.NewGuid(),
+            EventId = "evt_123",
+            StartAsText = "2026-12-31 10:00",
+            Type = ReminderType.OneHour,
+            Status = SentReminderStatus.Pending,
+            CreatedAtUtc = DateTimeOffset.UtcNow
+        };
+        await repository.SavePendingReminderAsync(reminder1);
+
+        var reminder2 = new SentReminder
+        {
+            Id = Guid.NewGuid(),
+            EventId = "EVT_123",
+            StartAsText = "2026-12-31 10:00",
+            Type = ReminderType.OneHour,
+            Status = SentReminderStatus.Pending,
+            CreatedAtUtc = DateTimeOffset.UtcNow
+        };
+
+        // Act
+        var result = await repository.SavePendingReminderAsync(reminder2);
+
+        // Assert
+        Assert.True(result);
+        var reminders = await repository.GetRemindersForEventsAsync(new[] { "evt_123", "EVT_123" });
+        Assert.Equal(2, reminders.Count);
+    }
+
+    [Fact]
+    public async Task MarkAsSentAsync_ShouldUpdateStatusAndTimestamp()
+    {
+        // Arrange
+        using var context = await CreateDbContextAsync();
+        var repository = new SentReminderRepository(context);
+        var reminder = new SentReminder
+        {
+            Id = Guid.NewGuid(),
+            EventId = "evt_123",
+            StartAsText = "2026-12-31 10:00",
+            Type = ReminderType.OneHour,
+            Status = SentReminderStatus.Pending,
+            CreatedAtUtc = DateTimeOffset.UtcNow
+        };
+        await repository.SavePendingReminderAsync(reminder);
+
+        // Act
+        await repository.MarkAsSentAsync("evt_123", "2026-12-31 10:00", ReminderType.OneHour);
+
+        // Assert
+        var reminders = await repository.GetRemindersForEventsAsync(new[] { "evt_123" });
+        Assert.Single(reminders);
+        Assert.Equal(SentReminderStatus.Sent, reminders[0].Status);
+        Assert.NotNull(reminders[0].SentAtUtc);
+    }
+
+    [Fact]
+    public async Task RemovePendingReminderAsync_ShouldDeletePendingReminder()
+    {
+        // Arrange
+        using var context = await CreateDbContextAsync();
+        var repository = new SentReminderRepository(context);
+        var reminder = new SentReminder
+        {
+            Id = Guid.NewGuid(),
+            EventId = "evt_123",
+            StartAsText = "2026-12-31 10:00",
+            Type = ReminderType.OneHour,
+            Status = SentReminderStatus.Pending,
+            CreatedAtUtc = DateTimeOffset.UtcNow
+        };
+        await repository.SavePendingReminderAsync(reminder);
+
+        // Act
+        await repository.RemovePendingReminderAsync("evt_123", "2026-12-31 10:00", ReminderType.OneHour);
+
+        // Assert
+        var reminders = await repository.GetRemindersForEventsAsync(new[] { "evt_123" });
+        Assert.Empty(reminders);
+    }
+
+    [Fact]
+    public async Task RemovePendingReminderAsync_ShouldNotDeleteSentReminder()
     {
         // Arrange
         using var context = await CreateDbContextAsync();
@@ -24,52 +176,49 @@ public sealed class SentReminderRepositoryTests : MsSqlTestBase
             Status = SentReminderStatus.Sent,
             CreatedAtUtc = DateTimeOffset.UtcNow
         };
+        await repository.SavePendingReminderAsync(reminder);
 
         // Act
-        await repository.SaveReminderAsync(reminder);
+        await repository.RemovePendingReminderAsync("evt_123", "2026-12-31 10:00", ReminderType.OneHour);
 
         // Assert
-        var exists = await repository.HasReminderBeenSentAsync("evt_123", ReminderType.OneHour);
-        Assert.True(exists);
+        var reminders = await repository.GetRemindersForEventsAsync(new[] { "evt_123" });
+        Assert.Single(reminders);
     }
 
     [Fact]
-    public async Task HasReminderBeenSentAsync_ShouldReturnFalse_WhenNotSaved()
+    public async Task GetRemindersForEventsAsync_ShouldReturnRemindersForMultipleEvents()
     {
         // Arrange
         using var context = await CreateDbContextAsync();
         var repository = new SentReminderRepository(context);
-
-        // Act
-        var exists = await repository.HasReminderBeenSentAsync("non_existent", ReminderType.SevenDays);
-
-        // Assert
-        Assert.False(exists);
-    }
-
-    [Fact]
-    public async Task HasReminderBeenSentAsync_ShouldReturnTrue_OnlyForExactType()
-    {
-        // Arrange
-        using var context = await CreateDbContextAsync();
-        var repository = new SentReminderRepository(context);
-        var reminder = new SentReminder
+        var reminder1 = new SentReminder
         {
             Id = Guid.NewGuid(),
-            EventId = "evt_123",
+            EventId = "evt_1",
             StartAsText = "2026-12-31 10:00",
             Type = ReminderType.OneHour,
-            Status = SentReminderStatus.Sent,
+            Status = SentReminderStatus.Pending,
             CreatedAtUtc = DateTimeOffset.UtcNow
         };
-        await repository.SaveReminderAsync(reminder);
+        var reminder2 = new SentReminder
+        {
+            Id = Guid.NewGuid(),
+            EventId = "evt_2",
+            StartAsText = "2026-12-31 11:00",
+            Type = ReminderType.SevenDays,
+            Status = SentReminderStatus.Pending,
+            CreatedAtUtc = DateTimeOffset.UtcNow
+        };
+        await repository.SavePendingReminderAsync(reminder1);
+        await repository.SavePendingReminderAsync(reminder2);
 
         // Act
-        var existsOneHour = await repository.HasReminderBeenSentAsync("evt_123", ReminderType.OneHour);
-        var existsSevenDays = await repository.HasReminderBeenSentAsync("evt_123", ReminderType.SevenDays);
+        var reminders = await repository.GetRemindersForEventsAsync(new[] { "evt_1", "evt_2" });
 
         // Assert
-        Assert.True(existsOneHour);
-        Assert.False(existsSevenDays);
+        Assert.Equal(2, reminders.Count);
+        Assert.Contains(reminders, r => r.EventId == "evt_1");
+        Assert.Contains(reminders, r => r.EventId == "evt_2");
     }
 }

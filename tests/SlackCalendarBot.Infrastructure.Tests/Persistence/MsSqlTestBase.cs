@@ -32,7 +32,7 @@ public abstract class MsSqlTestBase : IAsyncLifetime
         // Only run if RUN_DATABASE_TESTS is true
         if (Environment.GetEnvironmentVariable("RUN_DATABASE_TESTS") != "true")
         {
-            throw new Exception("Skipping database tests: RUN_DATABASE_TESTS is not set to true");
+            Assert.Skip("Skipping database tests: RUN_DATABASE_TESTS is not set to true");
         }
 
         await _msSqlContainer.StartAsync();

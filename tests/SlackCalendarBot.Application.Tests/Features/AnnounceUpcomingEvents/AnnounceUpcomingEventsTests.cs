@@ -1,5 +1,6 @@
 using System.Globalization;
 using SlackCalendarBot.Application.Features.AnnounceUpcomingEvents;
+using SlackCalendarBot.Domain.Announcements;
 using SlackCalendarBot.Domain.Events;
 using Xunit;
 

@@ -61,9 +61,9 @@ Announcing upcoming calendar events in Slack.
 
 ### ANN-010: Missed reminders
 - Status: Active
-- Added: 2026-12-29
-- Rule: If the bot was not running when a reminder should have been sent, it is sent when the bot is running again, but only on the same day and before the event starts. Otherwise it is skipped. An event that has never been announced is then handled by ANN-003.
-- Why: A late reminder is better than none, but an outdated one is confusing.
+- Added: 2026-12-30
+- Rule: If a reminder could not be sent when it was due, because the bot was not running or Slack answered with an error, the bot tries again, but only on the same day and before the event starts. Otherwise it is skipped. If it is unclear whether Slack received the reminder, it is not sent again. An event that has never been announced is then handled by ANN-003.
+- Why: A late reminder is better than none, but an outdated one is confusing and a repeated one is annoying.
 
 ### ANN-011: Events over several days
 - Status: Active
