@@ -1,29 +1,56 @@
 # Plan: Build the Reminders
 
-This task implements the logic for identifying and sending calendar event reminders to Slack, ensuring no duplicates and correct timing across different types of reminders.
+This task implements the logic for identifying and sending calendar event reminders to Slack, ensuring no duplicates and correct timing across different types of reminders. It implements ANN-001 to ANN-006 and ANN-009 to ANN-012. ANN-007 and ANN-008 are out of scope.
 
 ## Phases
 
 - [x] 1. Business Rules
-    - Goal: Update the a-priori business rules to reflect the new requirements.
-    - Affected files: `docs/business-rules/announcements.md`.
-    - Verification: The file contains the four new rules (ANN-009 to ANN-012) correctly defined as Active.
+    - Goal: Formalize and activate reminder rules.
+    - Affected files: `src/SlackCalendarBot/docs/business-rules/announcements.md`.
+    - Verification: Rules ANN-009 to ANN-012 are present, Active, and match requirements.
+    - Status: Confirmed as already completed.
 
-- [ ] 2. Decide Which Reminders Are Due
-    - Goal: Implement the core logic for identifying which events need reminders.
-    - Affected files: `src/SlackCalendarBot.Application/Features/AnnounceUpcomingEvents/`, `src/SlackCalendarBot.Application/Abstractions/ICalendarClient.cs`.
-    - Verification: Unit tests covering all listed scenarios (timing, late events, first-day only, OneHour precedence, etc.) using `TimeProvider`. Tests must not call Google or Slack.
+- [x] 2. Decide which reminders are due
+    - Goal: Implement the core logic for identifying which events need reminders as a pure application slice.
+    - Affected files: `src/SlackCalendarBot/src/SlackCalendarBot.Application/Features/AnnounceUpcomingEvents/`.
+    - Verification: Unit tests covering all listed scenarios:
+        - SevenDays (D-7, 09:00 - midnight)
+        - DayBefore (D-1, 09:00 - midnight)
+        - OneHour (Timed event, <= 60min left)
+        - Late events (D-6 to D-2, and Day D)
+        - Priority: OneHour chosen first
+        - Once per event ID and start (ANN-005)
+        - No reminder for timed event that has started
+        - Ignore cancelled events
+        - Use `Created` field for Late logic
+    - Constraint: Use `TimeProvider`. No calls to Slack or Google.
 
-- [ ] 3. Database Persistence
-    - Goal: Implement the persistence layer using SQL Server to track sent reminders.
-    - Affected files: `src/SlackCalendarBot.Infrastructure/Persistence/`, `src/SlackCalendarBot.Host/Program.cs`, `tests/SlackCalendarBot.Infrastructure.Tests/`.
-    - Verification: Migration is generated. DB tests pass in GitHub Actions (reported as skipped locally).
+- [x] 3. Database Persistence
+    - Goal: Use SQL Server to track sent reminders to prevent duplicates and handle missed reminders.
+    - Affected files: `src/SlackCalendarBot/src/SlackCalendarBot.Infrastructure/`, `src/SlackCalendarBot/src/SlackCalendarBot.Application/Abstractions/`, `src/SlackCalendarBot/tests/SlackCalendarBot.Infrastructure.Tests/`.
+    - Requirements:
+        - Packages: `Microsoft.EntityFrameworkCore.SqlServer` 10.x, `Microsoft.EntityFrameworkCore.Design` 10.x, `Testcontainers.MsSql`.
+        - Table `scb.SentReminders`: event ID, start (text), type, status (Pending/Sent), time UTC.
+        - Index: Unique on event ID, start, and type. Collation `Latin1_General_100_BIN2`.
+        - Workflow: Save Pending $\rightarrow$ Send $\rightarrow$ Mark Sent.
+        - Error handling: Remove row on Slack error; keep Pending on timeout/unknown.
+        - Configuration: `ConnectionStrings:SlackCalendarBot`, validated at startup.
+    - Verification: Migration created. Integration tests using `mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04` skip locally and pass in GitHub Actions.
 
-- [ ] 4. Slack Messaging & Background Service
-    - Goal: Implement the scheduling and the delivery of reminders to Slack.
-    - Affected files: `src/SlackCalendarBot.Host/Workers/AnnouncementWorker.cs`, `src/SlackCalendarBot.Infrastructure/Slack/SlackClient.cs`, `src/SlackCalendarBot.Host/Program.cs`, `README.md`.
-    - Verification: Tests for block construction and Swedish formatting. Worker triggers the application slice at the requested intervals.
+- [ ] 4. Slack messaging and background service
+    - Goal: Implement scheduling and formatting of reminders.
+    - Affected files: `src/SlackCalendarBot/src/SlackCalendarBot.Host/`, `src/SlackCalendarBot/src/SlackCalendarBot.Infrastructure/Slack/`, `src/SlackCalendarBot/README.md`.
+    - Requirements:
+        - `BackgroundService` running at :00, :20, :40 and startup.
+        - Config: `Announcements:PollInterval` (default 00:20:00) and `Slack:ChannelId`.
+        - Range: Next 8 days, all pages.
+        - Formatting: `SlackNet.Blocks` plain text for calendar data. Fallback text set.
+        - Swedish localization for weekdays/months.
+        - Logging: Event ID and type only.
+    - Verification: 
+        - Unit tests for block construction and formatting.
+        - Worker cycle verified (mocked boundaries).
+        - README.md updated with config and migration steps.
 
 ## Status
-- Current Phase: 2
-- Next Step: Implement the logic for identifying due reminders in `src/SlackCalendarBot.Application/Features/AnnounceUpcomingEvents/`.
+- Next Step: Phase 4 - Slack messaging and background service.

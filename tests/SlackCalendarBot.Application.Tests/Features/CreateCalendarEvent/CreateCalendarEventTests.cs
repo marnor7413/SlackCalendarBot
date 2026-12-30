@@ -122,6 +122,7 @@ public sealed class CreateCalendarEventTests
         Id = "evt-2",
         Summary = "Tea with the team",
         Status = EventStatus.Confirmed,
+        Created = DateTimeOffset.UtcNow,
         Start = new EventTime { Date = new DateOnly(2027, 1, 15), Time = new TimeOnly(9, 30), TimeZone = Stockholm },
         End = new EventTime { Date = new DateOnly(2027, 1, 15), Time = new TimeOnly(10, 30), TimeZone = Stockholm },
     };

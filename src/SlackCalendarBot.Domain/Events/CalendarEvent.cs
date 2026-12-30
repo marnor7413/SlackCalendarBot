@@ -5,6 +5,9 @@ namespace SlackCalendarBot.Domain.Events;
 /// </summary>
 public sealed record CalendarEvent
 {
+    /// <summary>The point in time the event was created.</summary>
+    public required DateTimeOffset Created { get; init; }
+
     /// <summary>Unique identifier assigned by Google.</summary>
     public required string Id { get; init; }
 

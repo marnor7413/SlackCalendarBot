@@ -1,0 +1,45 @@
+using System;
+using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
+using SlackCalendarBot.Infrastructure.Persistence;
+using Testcontainers.MsSql;
+using Xunit;
+
+namespace SlackCalendarBot.Infrastructure.Tests.Persistence;
+
+public abstract class MsSqlTestBase : IAsyncLifetime
+{
+    protected readonly MsSqlContainer _msSqlContainer = new MsSqlBuilder()
+        .WithImage("mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04")
+        .Build();
+
+    protected async Task<AnnouncementDbContext> CreateDbContextAsync()
+    {
+        var options = new DbContextOptionsBuilder<AnnouncementDbContext>()
+            .UseSqlServer(_msSqlContainer.GetConnectionString())
+            .Options;
+
+        var context = new AnnouncementDbContext(options);
+        
+        // Ensure database is created and migrations are applied
+        await context.Database.MigrateAsync();
+        
+        return context;
+    }
+
+    public async ValueTask InitializeAsync()
+    {
+        // Only run if RUN_DATABASE_TESTS is true
+        if (Environment.GetEnvironmentVariable("RUN_DATABASE_TESTS") != "true")
+        {
+            throw new Exception("Skipping database tests: RUN_DATABASE_TESTS is not set to true");
+        }
+
+        await _msSqlContainer.StartAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _msSqlContainer.StopAsync();
+    }
+}
