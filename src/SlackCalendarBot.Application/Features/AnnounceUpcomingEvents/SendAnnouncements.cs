@@ -108,7 +108,7 @@ public sealed class SendAnnouncements
                 reminder.EventId);
             return;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // ANN-010: the outcome is unknown — the message may have been delivered — so
             // the Pending row stays and the reminder is never resent; continue the cycle.
