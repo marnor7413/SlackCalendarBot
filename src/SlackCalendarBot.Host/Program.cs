@@ -1,7 +1,9 @@
-﻿using SlackCalendarBot.Application.Features.CreateCalendarEvent;
+﻿using SlackCalendarBot.Application.Features.AnnounceUpcomingEvents;
+using SlackCalendarBot.Application.Features.CreateCalendarEvent;
 using SlackCalendarBot.Application.Features.ListCalendars;
 using SlackCalendarBot.Application.Features.ListUpcomingEvents;
 using SlackCalendarBot.Host.Extensions;
+using SlackCalendarBot.Host.Features.Announcements;
 using SlackCalendarBot.Host.Features.CreateCalendarEvent;
 using SlackCalendarBot.Host.Features.ListCalendars;
 using SlackCalendarBot.Host.Features.ListUpcomingEvents;
@@ -29,6 +31,8 @@ builder.Services.AddSlackNet(c => c
 builder.Services.AddScoped<ListCalendars>();
 builder.Services.AddScoped<ListUpcomingEvents>();
 builder.Services.AddScoped<CreateCalendarEvent>();
+builder.Services.AddScoped<SendAnnouncements>();
+builder.Services.AddHostedService<AnnouncementsWorker>();
 
 var app = builder.Build();
 
