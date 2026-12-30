@@ -185,6 +185,17 @@ Failures:
 - Missing or unreadable secret file → `500` `ProblemDetails` naming only `Calendar:ClientSecretPath`.
 - MCP error → `500` `ProblemDetails` with the MCP error text, no stack traces.
 
+### Database
+
+The bot stores its reminder state in SQL Server; the key is `ConnectionStrings:SlackCalendarBot` above. The schema ships as an EF Core migration — apply it once, and again whenever new migrations land:
+
+```sh
+dotnet tool install --global dotnet-ef --version '10.*'
+dotnet ef database update --project src/SlackCalendarBot.Infrastructure --startup-project src/SlackCalendarBot.Host
+```
+
+The command needs the same `ConnectionStrings` value in scope as the app (environment variable or user secrets), and works without the bot running.
+
 ## Development commands
 
 Prerequisite: .NET 10 SDK. Run from the repository root:
