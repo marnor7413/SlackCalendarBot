@@ -28,11 +28,11 @@ public sealed class SentReminderRepositoryTests : MsSqlTestBase
         };
 
         // Act
-        var result = await repository.SavePendingReminderAsync(reminder);
+        var result = await repository.SavePendingReminderAsync(reminder, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(result);
-        var reminders = await repository.GetRemindersForEventsAsync(new[] { "evt_123" });
+        var reminders = await repository.GetRemindersForEventsAsync(new[] { "evt_123" }, TestContext.Current.CancellationToken);
         Assert.Single(reminders);
         Assert.Equal("evt_123", reminders[0].EventId);
     }
@@ -52,7 +52,7 @@ public sealed class SentReminderRepositoryTests : MsSqlTestBase
             Status = SentReminderStatus.Pending,
             CreatedAtUtc = DateTimeOffset.UtcNow
         };
-        await repository.SavePendingReminderAsync(reminder1);
+        await repository.SavePendingReminderAsync(reminder1, TestContext.Current.CancellationToken);
 
         var reminder2 = new SentReminder
         {
@@ -65,11 +65,11 @@ public sealed class SentReminderRepositoryTests : MsSqlTestBase
         };
 
         // Act
-        var result = await repository.SavePendingReminderAsync(reminder2);
+        var result = await repository.SavePendingReminderAsync(reminder2, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(result);
-        var reminders = await repository.GetRemindersForEventsAsync(new[] { "evt_123" });
+        var reminders = await repository.GetRemindersForEventsAsync(new[] { "evt_123" }, TestContext.Current.CancellationToken);
         Assert.Single(reminders);
     }
 
@@ -88,7 +88,7 @@ public sealed class SentReminderRepositoryTests : MsSqlTestBase
             Status = SentReminderStatus.Pending,
             CreatedAtUtc = DateTimeOffset.UtcNow
         };
-        await repository.SavePendingReminderAsync(reminder1);
+        await repository.SavePendingReminderAsync(reminder1, TestContext.Current.CancellationToken);
 
         var reminder2 = new SentReminder
         {
@@ -101,11 +101,12 @@ public sealed class SentReminderRepositoryTests : MsSqlTestBase
         };
 
         // Act
-        var result = await repository.SavePendingReminderAsync(reminder2);
+        var result = await repository.SavePendingReminderAsync(reminder2, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(result);
-        var reminders = await repository.GetRemindersForEventsAsync(new[] { "evt_123", "EVT_123" });
+        var reminders =
+            await repository.GetRemindersForEventsAsync(new[] { "evt_123", "EVT_123" }, TestContext.Current.CancellationToken);
         Assert.Equal(2, reminders.Count);
     }
 
@@ -124,13 +125,13 @@ public sealed class SentReminderRepositoryTests : MsSqlTestBase
             Status = SentReminderStatus.Pending,
             CreatedAtUtc = DateTimeOffset.UtcNow
         };
-        await repository.SavePendingReminderAsync(reminder);
+        await repository.SavePendingReminderAsync(reminder, TestContext.Current.CancellationToken);
 
         // Act
-        await repository.MarkAsSentAsync("evt_123", "2026-12-31 10:00", ReminderType.OneHour);
+        await repository.MarkAsSentAsync("evt_123", "2026-12-31 10:00", ReminderType.OneHour, TestContext.Current.CancellationToken);
 
         // Assert
-        var reminders = await repository.GetRemindersForEventsAsync(new[] { "evt_123" });
+        var reminders = await repository.GetRemindersForEventsAsync(new[] { "evt_123" }, TestContext.Current.CancellationToken);
         Assert.Single(reminders);
         Assert.Equal(SentReminderStatus.Sent, reminders[0].Status);
         Assert.NotNull(reminders[0].SentAtUtc);
@@ -151,13 +152,17 @@ public sealed class SentReminderRepositoryTests : MsSqlTestBase
             Status = SentReminderStatus.Pending,
             CreatedAtUtc = DateTimeOffset.UtcNow
         };
-        await repository.SavePendingReminderAsync(reminder);
+        await repository.SavePendingReminderAsync(reminder, TestContext.Current.CancellationToken);
 
         // Act
-        await repository.RemovePendingReminderAsync("evt_123", "2026-12-31 10:00", ReminderType.OneHour);
+        await repository.RemovePendingReminderAsync(
+            "evt_123",
+            "2026-12-31 10:00",
+            ReminderType.OneHour,
+            TestContext.Current.CancellationToken);
 
         // Assert
-        var reminders = await repository.GetRemindersForEventsAsync(new[] { "evt_123" });
+        var reminders = await repository.GetRemindersForEventsAsync(new[] { "evt_123" }, TestContext.Current.CancellationToken);
         Assert.Empty(reminders);
     }
 
@@ -176,13 +181,17 @@ public sealed class SentReminderRepositoryTests : MsSqlTestBase
             Status = SentReminderStatus.Sent,
             CreatedAtUtc = DateTimeOffset.UtcNow
         };
-        await repository.SavePendingReminderAsync(reminder);
+        await repository.SavePendingReminderAsync(reminder, TestContext.Current.CancellationToken);
 
         // Act
-        await repository.RemovePendingReminderAsync("evt_123", "2026-12-31 10:00", ReminderType.OneHour);
+        await repository.RemovePendingReminderAsync(
+            "evt_123",
+            "2026-12-31 10:00",
+            ReminderType.OneHour,
+            TestContext.Current.CancellationToken);
 
         // Assert
-        var reminders = await repository.GetRemindersForEventsAsync(new[] { "evt_123" });
+        var reminders = await repository.GetRemindersForEventsAsync(new[] { "evt_123" }, TestContext.Current.CancellationToken);
         Assert.Single(reminders);
     }
 
@@ -210,11 +219,12 @@ public sealed class SentReminderRepositoryTests : MsSqlTestBase
             Status = SentReminderStatus.Pending,
             CreatedAtUtc = DateTimeOffset.UtcNow
         };
-        await repository.SavePendingReminderAsync(reminder1);
-        await repository.SavePendingReminderAsync(reminder2);
+        await repository.SavePendingReminderAsync(reminder1, TestContext.Current.CancellationToken);
+        await repository.SavePendingReminderAsync(reminder2, TestContext.Current.CancellationToken);
 
         // Act
-        var reminders = await repository.GetRemindersForEventsAsync(new[] { "evt_1", "evt_2" });
+        var reminders =
+            await repository.GetRemindersForEventsAsync(new[] { "evt_1", "evt_2" }, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(2, reminders.Count);
