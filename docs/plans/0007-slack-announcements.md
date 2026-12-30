@@ -38,7 +38,7 @@ This task implements the logic for identifying and sending calendar event remind
     - Verification: Migration created. Integration tests using `mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04` skip locally and pass in GitHub Actions.
       - Fix (2026-12-30): `MsSqlTestBase` built the Testcontainers container in its constructor, so `Build()` validated Docker before the `RUN_DATABASE_TESTS` check could run. The 7 tests failed instead of skipping on machines without Docker. The container is now built in `InitializeAsync()`, after the skip check. Verified locally: 74 total, 0 failed, 7 skipped.
 
-- [ ] 4. Registration deadline on events (CAL-011, ANN-007, ANN-008)
+- [x] 4. Registration deadline on events (CAL-011, ANN-007, ANN-008)
     - Goal: An event can carry a registration deadline. It is stored on the event, written to the calendar as the description line `Anmälan senast <datum>`, and read back when events are listed.
     - Affected files: `src/SlackCalendarBot.Domain/Events/CalendarEvent.cs` and `NewEvent.cs` (new `RegistrationDeadline`), `src/SlackCalendarBot.Domain/Announcements/ReminderType.cs` (new registration reminder type), `src/SlackCalendarBot.Application/Features/CreateCalendarEvent/`, `src/SlackCalendarBot.Infrastructure/Calendars/EventCreationParser.cs` and `EventListParser.cs`, Host event request model, `tests/SlackCalendarBot.Domain.Tests`, `tests/SlackCalendarBot.Application.Tests`.
     - Rules: The deadline belongs to the event and is not its own calendar event (CAL-011). The bot records it only when the member mentions registering, and asks for the date when the mention has none (CAL-007). Storage convention to record in `calendar.md` with this phase: the deadline is stored and shown in the event description as `Anmälan senast <datum>`.
@@ -77,9 +77,9 @@ This task implements the logic for identifying and sending calendar event remind
     - Verification: Worker cycle tests (full cycle: list window, due slice, Pending → compose → send → Sent; Slack error path; unknown-outcome path; the never-resent invariant); build + tests + format green; README lists the new config keys.
 
 ## Status
-- Last completed phase: 3, closed 2026-12-30. CI green on `feat/slack-announcements` (run 52689464013): build `-warnaserror` 0 warnings / 0 errors; 124 total, 0 failed, 0 skipped — the 7 database tests ran with `RUN_DATABASE_TESTS="true"` and passed; `dotnet format --verify-no-changes` exit 0.
-    - Fixes to close the phase: pinned transitive `System.Security.Cryptography.Pkcs`/`.Xml` to 10.0.16 (NU1902/NU1903 under `-warnaserror`), used the non-obsolete `MsSqlBuilder(string image)` constructor (CS0618), threaded `TestContext.Current.CancellationToken` into the repository calls (xUnit1051), and applied whitespace-only format fixes.
+- Last completed phase: 4, closed 2026-12-30. `feat/slack-announcements` at `3242b94`: build 0 warnings; 135 total, 0 failed, 7 skipped (Docker tests); `dotnet format --verify-no-changes` clean.
+    - Shipped in three steps: `RegistrationDeadline` on the event model and through the create flow (`6752d99`), the deadline written to the calendar as the `Anmälan senast <YYYY-MM-DD>` description line (`8b65cc3`), read back from the description by the create and list parsers via the shared `RegistrationDeadlineParser` (`3242b94`). The storage convention is recorded at CAL-011 in `docs/business-rules/calendar.md`.
 - 2026-12-30: owner approved the phase 4–7 spec, answering requirements questions Q1–Q5: ANN-007/ANN-008 in scope (ANN-008 activated), reminders worded by the LLM (new ANN-013, timeout and max length configurable), the deadline stored in the event description (CAL-011 convention), composer built on the Microsoft Agent Framework with tool calls against local Ollama.
 - The earlier Phase 4 work in progress was **permanently deleted** on owner request (stash dropped as `d391cfc9`, `/tmp` backup removed, 2026-12-30). That code is gone and not recoverable; do not treat any description of the deleted WIP as a design precedent.
-- Next step: Phase 4 — registration deadline on events.
+- Next step: Phase 5 — registration reminders are due (ANN-008, ANN-010).
 - Not verifiable locally: real LLM wording quality (tests use a fake `IChatClient`) and real Slack channel delivery; Docker-backed tests skip locally and pass in CI.

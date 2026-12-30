@@ -51,6 +51,7 @@ Reading and creating calendar events.
 - Added: 2026-12-28
 - Rule: An event can have a last day for registration. It belongs to the event and is not a calendar event of its own.
 - Why: Some events, such as the annual general meeting, require registration.
+- Storage (2026-12-30): Calendars have no deadline field, so it is stored as the description line `Anmälan senast <YYYY-MM-DD>`, appended to any existing description. A missing or malformed line means the event has no deadline.
 
 ### CAL-012: Only the creator or the admin can change an event
 - Status: Active
