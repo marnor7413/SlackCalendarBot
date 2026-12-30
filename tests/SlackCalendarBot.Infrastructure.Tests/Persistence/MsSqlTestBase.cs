@@ -42,9 +42,7 @@ public abstract class MsSqlTestBase : IAsyncLifetime
         }
 
         // Build() validates that Docker is available, so it may only run when the test will run.
-        _msSqlContainer = new MsSqlBuilder()
-            .WithImage(MsSqlImage)
-            .Build();
+        _msSqlContainer = new MsSqlBuilder(MsSqlImage).Build();
 
         await _msSqlContainer.StartAsync();
     }
