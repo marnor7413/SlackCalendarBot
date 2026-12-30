@@ -38,6 +38,18 @@ public sealed class AnnounceUpcomingEventsService
             }
         }
 
+        // Registration reminders are their own messages (ANN-007): unlike the two passes above,
+        // one may be due on the same day as an event reminder, so it is not gated by processedEventIds.
+        foreach (var @event in request.Events)
+        {
+            if (@event.Status == EventStatus.Cancelled) continue;
+
+            if (TryGetRegistrationReminder(@event, request.CurrentTime, request.SentHistory, out var reminder) && reminder != null)
+            {
+                remindersToSend.Add(reminder);
+            }
+        }
+
         return new AnnounceUpcomingEventsResponse(remindersToSend);
     }
 
@@ -139,6 +151,44 @@ public sealed class AnnounceUpcomingEventsService
         }
 
         return false;
+    }
+
+    // ANN-008: due at 09:00 on the day seven days before the deadline, and again on the deadline day.
+    // Keyed on the deadline date, so a moved deadline (ANN-005) gets new reminders and each due day
+    // stays its own row in the sent-reminder history (ANN-004). Staying due until end of day makes a
+    // failed send retryable later the same day (ANN-010), and skipped once the due day has passed.
+    private bool TryGetRegistrationReminder(CalendarEvent @event, DateTimeOffset now, IReadOnlyList<SentReminderDto> history, out Reminder? reminder)
+    {
+        reminder = null;
+        if (@event.RegistrationDeadline == null) return false;
+
+        var deadline = @event.RegistrationDeadline.Value;
+        var deadlineText = GetDeadlineAsText(deadline);
+        var localNow = ConvertToLocal(@event.Start.TimeZone ?? "UTC", now);
+
+        if (IsRegistrationDue(localNow, deadline.AddDays(-7)) && !IsAlreadySent(@event.Id, deadlineText, ReminderType.RegistrationSevenDays, history))
+        {
+            reminder = new Reminder(@event.Id, deadlineText, ReminderType.RegistrationSevenDays, "Anmälan senast om sju dagar");
+            return true;
+        }
+
+        if (IsRegistrationDue(localNow, deadline) && !IsAlreadySent(@event.Id, deadlineText, ReminderType.RegistrationDeadline, history))
+        {
+            reminder = new Reminder(@event.Id, deadlineText, ReminderType.RegistrationDeadline, "Anmälan senast i dag");
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsRegistrationDue(DateTimeOffset localNow, DateOnly dueDate)
+    {
+        return DateOnly.FromDateTime(localNow.Date) == dueDate && localNow.Hour >= 9;
+    }
+
+    private static string GetDeadlineAsText(DateOnly deadline)
+    {
+        return deadline.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
 
     private bool IsDue(DateTimeOffset localNow, DateTimeOffset startLocal, int daysOffset, out string message)
