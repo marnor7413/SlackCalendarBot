@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using SlackNet;
 using SlackNet.Events;
+using SlackCalendarBot.Application.Abstractions;
 using SlackCalendarBot.Application.Features.HandleSlackMessage;
 
 namespace SlackCalendarBot.Infrastructure.Slack;
@@ -8,10 +9,10 @@ namespace SlackCalendarBot.Infrastructure.Slack;
 public sealed class SlackMentionHandler : IEventHandler<AppMention>
 {
     private readonly HandleSlackMessageUseCase _useCase;
-    private readonly SlackClient _slackClient;
+    private readonly ISlackClient _slackClient;
     private readonly ILogger<SlackMentionHandler> _logger;
 
-    public SlackMentionHandler(HandleSlackMessageUseCase useCase, SlackClient slackClient, ILogger<SlackMentionHandler> logger)
+    public SlackMentionHandler(HandleSlackMessageUseCase useCase, ISlackClient slackClient, ILogger<SlackMentionHandler> logger)
     {
         _useCase = useCase;
         _slackClient = slackClient;
