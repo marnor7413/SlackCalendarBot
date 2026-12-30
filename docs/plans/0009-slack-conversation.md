@@ -28,7 +28,7 @@ Owner decisions (2026-12-30):
 
 ## Phases
 
-- [ ] 1. Align the three Configuration packages
+- [x] 1. Align the three Configuration packages
     - Goal: `Directory.Packages.props` pins
       `Microsoft.Extensions.Configuration.EnvironmentVariables`, `.Json`
       and `.UserSecrets` at 10.0.16, matching the rest of the stack.
@@ -37,7 +37,7 @@ Owner decisions (2026-12-30):
       `dotnet format --verify-no-changes` pass, and
       `dotnet list package` shows all three at 10.0.16.
 
-- [ ] 2. Slack client: update an already-sent message
+- [x] 2. Slack client: update an already-sent message
     - Goal: `ISlackClient` and the infrastructure `SlackClient` gain
       `UpdateMessageAsync(channelId, ts, text)` with the same
       definite-failure / unknown-outcome distinction as
@@ -107,7 +107,8 @@ role, new NuGet packages, new persisted data.
 
 ## Status
 
-- Last completed: none.
-- Next step: wait for owner approval, then start phase 1.
+- Last completed: phase 2 (Slack message-update support, `e8ca129`).
+- Next step: wait for owner approval, then start phase 3 (conversation
+  answer composer).
 - Open questions: none — all scope questions answered by the owner on
   2026-12-30.
