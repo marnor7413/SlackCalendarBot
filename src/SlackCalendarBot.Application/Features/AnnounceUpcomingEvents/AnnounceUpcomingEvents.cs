@@ -120,7 +120,7 @@ public sealed class AnnounceUpcomingEventsService
                 // created before 09:00 today
                 var createdLocal = ConvertToLocal(@event.Start.TimeZone ?? "UTC", @event.Created);
                 var today9am = new DateTimeOffset(localNow.Year, localNow.Month, localNow.Day, 9, 0, 0, localNow.Offset);
-                
+
                 if (createdLocal < today9am)
                 {
                     reminder = new Reminder(@event.Id, startText, ReminderType.Late, $"Om {daysUntil} dagar");
@@ -184,7 +184,7 @@ public sealed class AnnounceUpcomingEventsService
     {
         var tz = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
         var localDate = eventTime.Date;
-        
+
         DateTime localDateTime;
         if (eventTime.Time == null)
         {
@@ -194,7 +194,7 @@ public sealed class AnnounceUpcomingEventsService
         {
             localDateTime = new DateTime(localDate.Year, localDate.Month, localDate.Day, eventTime.Time.Value.Hour, eventTime.Time.Value.Minute, eventTime.Time.Value.Second);
         }
-        
+
         var offset = tz.GetUtcOffset(localDateTime);
         return new DateTimeOffset(localDateTime, offset);
     }

@@ -15,7 +15,7 @@ public class SentReminderRepository : ISentReminderRepository
     }
 
     public async Task<IReadOnlyList<SentReminder>> GetRemindersForEventsAsync(
-        IEnumerable<string> eventIds, 
+        IEnumerable<string> eventIds,
         CancellationToken cancellationToken = default)
     {
         return await _context.SentReminders

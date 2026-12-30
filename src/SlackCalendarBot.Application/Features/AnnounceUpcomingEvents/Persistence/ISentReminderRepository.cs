@@ -5,7 +5,7 @@ namespace SlackCalendarBot.Application.Features.AnnounceUpcomingEvents.Persisten
 public interface ISentReminderRepository
 {
     Task<IReadOnlyList<SentReminder>> GetRemindersForEventsAsync(
-        IEnumerable<string> eventIds, 
+        IEnumerable<string> eventIds,
         CancellationToken cancellationToken = default);
 
     Task<bool> SavePendingReminderAsync(SentReminder reminder, CancellationToken cancellationToken = default);

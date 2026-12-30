@@ -37,10 +37,10 @@ public class AnnounceUpcomingEventsTests
     {
         var now = StockholmNow(2027, 4, 1, 9, 0);
         var @event = CreateEvent("e1", "Event", new DateOnly(2027, 4, 8), null, now.AddDays(-10));
-        
+
         var request = new AnnounceUpcomingEventsRequest(new[] { @event }, now, new List<SentReminderDto>());
         var result = _service.Execute(request);
-        
+
         Assert.Single(result.RemindersToSend);
         Assert.Equal(ReminderType.SevenDays, result.RemindersToSend[0].Type);
         Assert.Equal("Om en vecka", result.RemindersToSend[0].Message);
@@ -51,10 +51,10 @@ public class AnnounceUpcomingEventsTests
     {
         var now = StockholmNow(2027, 4, 1, 8, 59);
         var @event = CreateEvent("e1", "Event", new DateOnly(2027, 4, 8), null, now.AddDays(-10));
-        
+
         var request = new AnnounceUpcomingEventsRequest(new[] { @event }, now, new List<SentReminderDto>());
         var result = _service.Execute(request);
-        
+
         Assert.Empty(result.RemindersToSend);
     }
 
@@ -63,10 +63,10 @@ public class AnnounceUpcomingEventsTests
     {
         var now = StockholmNow(2027, 4, 7, 9, 0);
         var @event = CreateEvent("e1", "Event", new DateOnly(2027, 4, 8), null, now.AddDays(-10));
-        
+
         var request = new AnnounceUpcomingEventsRequest(new[] { @event }, now, new List<SentReminderDto>());
         var result = _service.Execute(request);
-        
+
         Assert.Single(result.RemindersToSend);
         Assert.Equal(ReminderType.DayBefore, result.RemindersToSend[0].Type);
         Assert.Equal("I morgon", result.RemindersToSend[0].Message);
@@ -77,10 +77,10 @@ public class AnnounceUpcomingEventsTests
     {
         var now = StockholmNow(2027, 4, 8, 9, 0);
         var @event = CreateEvent("e1", "Event", new DateOnly(2027, 4, 8), new TimeOnly(10, 0), now.AddDays(-10));
-        
+
         var request = new AnnounceUpcomingEventsRequest(new[] { @event }, now, new List<SentReminderDto>());
         var result = _service.Execute(request);
-        
+
         Assert.Single(result.RemindersToSend);
         Assert.Equal(ReminderType.OneHour, result.RemindersToSend[0].Type);
         Assert.Equal("Om en stund", result.RemindersToSend[0].Message);
@@ -91,10 +91,10 @@ public class AnnounceUpcomingEventsTests
     {
         var now = StockholmNow(2027, 4, 8, 8, 59);
         var @event = CreateEvent("e1", "Event", new DateOnly(2027, 4, 8), new TimeOnly(10, 0), now.AddDays(-10));
-        
+
         var request = new AnnounceUpcomingEventsRequest(new[] { @event }, now, new List<SentReminderDto>());
         var result = _service.Execute(request);
-        
+
         Assert.Empty(result.RemindersToSend);
     }
 
@@ -103,10 +103,10 @@ public class AnnounceUpcomingEventsTests
     {
         var now = StockholmNow(2027, 4, 8, 9, 0);
         var @event = CreateEvent("e1", "Event", new DateOnly(2027, 4, 8), null, now.AddDays(-10));
-        
+
         var request = new AnnounceUpcomingEventsRequest(new[] { @event }, now, new List<SentReminderDto>());
         var result = _service.Execute(request);
-        
+
         Assert.DoesNotContain(result.RemindersToSend, r => r.Type == ReminderType.OneHour);
     }
 
@@ -115,15 +115,15 @@ public class AnnounceUpcomingEventsTests
     {
         var now = StockholmNow(2027, 4, 8, 9, 0);
         var @event = CreateEvent("e1", "Event", new DateOnly(2027, 4, 8), new TimeOnly(10, 0), now.AddDays(-10));
-        
+
         var history = new List<SentReminderDto>
         {
             new("e1", "2027-04-08 10:00", ReminderType.DayBefore, now.AddHours(-1))
         };
-        
+
         var request = new AnnounceUpcomingEventsRequest(new[] { @event }, now, history);
         var result = _service.Execute(request);
-        
+
         Assert.Empty(result.RemindersToSend);
     }
 
@@ -133,10 +133,10 @@ public class AnnounceUpcomingEventsTests
         var now = StockholmNow(2027, 4, 4, 9, 0); // D-4
         var created = now.AddDays(-1);
         var @event = CreateEvent("e1", "Event", new DateOnly(2027, 4, 8), null, created);
-        
+
         var request = new AnnounceUpcomingEventsRequest(new[] { @event }, now, new List<SentReminderDto>());
         var result = _service.Execute(request);
-        
+
         Assert.Single(result.RemindersToSend);
         Assert.Equal(ReminderType.Late, result.RemindersToSend[0].Type);
         Assert.Equal("Om 4 dagar", result.RemindersToSend[0].Message);
@@ -148,10 +148,10 @@ public class AnnounceUpcomingEventsTests
         var now = StockholmNow(2027, 4, 4, 11, 0); // D-4
         var created = now.AddMinutes(-30); // Created today at 10:30
         var @event = CreateEvent("e1", "Event", new DateOnly(2027, 4, 8), null, created);
-        
+
         var request = new AnnounceUpcomingEventsRequest(new[] { @event }, now, new List<SentReminderDto>());
         var result = _service.Execute(request);
-        
+
         Assert.Empty(result.RemindersToSend);
     }
 
@@ -160,10 +160,10 @@ public class AnnounceUpcomingEventsTests
     {
         var now = StockholmNow(2027, 4, 8, 9, 0);
         var @event = CreateEvent("e1", "Event", new DateOnly(2027, 4, 8), null, now.AddDays(-1));
-        
+
         var request = new AnnounceUpcomingEventsRequest(new[] { @event }, now, new List<SentReminderDto>());
         var result = _service.Execute(request);
-        
+
         Assert.Single(result.RemindersToSend);
         Assert.Equal(ReminderType.Late, result.RemindersToSend[0].Type);
         Assert.Equal("I dag", result.RemindersToSend[0].Message);
@@ -174,10 +174,10 @@ public class AnnounceUpcomingEventsTests
     {
         var now = StockholmNow(2027, 4, 8, 7, 0);
         var @event = CreateEvent("e1", "Event", new DateOnly(2027, 4, 8), new TimeOnly(8, 0), now.AddDays(-1));
-        
+
         var request = new AnnounceUpcomingEventsRequest(new[] { @event }, now, new List<SentReminderDto>());
         var result = _service.Execute(request);
-        
+
         Assert.Single(result.RemindersToSend);
         Assert.Equal(ReminderType.OneHour, result.RemindersToSend[0].Type);
         Assert.Equal("Om en stund", result.RemindersToSend[0].Message);
@@ -188,10 +188,10 @@ public class AnnounceUpcomingEventsTests
     {
         var now = StockholmNow(2027, 4, 8, 9, 0);
         var @event = CreateEvent("e1", "Event", new DateOnly(2027, 4, 8), null, now.AddDays(-1), EventStatus.Cancelled);
-        
+
         var request = new AnnounceUpcomingEventsRequest(new[] { @event }, now, new List<SentReminderDto>());
         var result = _service.Execute(request);
-        
+
         Assert.Empty(result.RemindersToSend);
     }
 }
