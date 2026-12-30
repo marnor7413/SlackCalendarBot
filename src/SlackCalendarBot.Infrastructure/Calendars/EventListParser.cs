@@ -89,6 +89,7 @@ internal static class EventListParser
             Summary = summary,
             Description = GetString(entry, "description"),
             Location = GetString(entry, "location"),
+            RegistrationDeadline = RegistrationDeadlineParser.Parse(GetString(entry, "description")),
             Status = status.Value,
             Start = startTime,
             End = endTime,
