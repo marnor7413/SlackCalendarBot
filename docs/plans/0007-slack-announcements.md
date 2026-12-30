@@ -54,6 +54,7 @@ This task implements the logic for identifying and sending calendar event remind
         - README.md updated with config and migration steps.
 
 ## Status
-- Last completed phase: 3 (skip behavior verified locally 2026-12-30, after the MsSqlTestBase fix).
-- Next Step: Phase 4 - Slack messaging and background service. Work in progress, uncommitted; Host project does not compile yet (`ReminderBackgroundService` references a missing `ICalendarClient` and `Reminders` does not exist on the response type).
-- Open: full-solution `dotnet format --verify-no-changes` fails on pre-existing xUnit1051 violations in `SentReminderRepositoryTests.cs`; CI path with `RUN_DATABASE_TESTS="true"` not verified locally (no Docker).
+- Last completed phase: 3, closed 2026-12-30. CI green on `feat/slack-announcements` (run 52689464013): build `-warnaserror` 0 warnings / 0 errors; 124 total, 0 failed, 0 skipped — the 7 database tests ran with `RUN_DATABASE_TESTS="true"` and passed; `dotnet format --verify-no-changes` exit 0.
+    - Fixes to close the phase: pinned transitive `System.Security.Cryptography.Pkcs`/`.Xml` to 10.0.16 (NU1902/NU1903 under `-warnaserror`), used the non-obsolete `MsSqlBuilder(string image)` constructor (CS0618), threaded `TestContext.Current.CancellationToken` into the repository calls (xUnit1051), and applied whitespace-only format fixes.
+- Phase 4 is **not started**. The earlier Phase 4 work in progress was rolled back recoverably (working tree was clean at `8c2a0b4` when it was removed). It is preserved in `git stash@{0}` and mirrored at `/tmp/opencode/phase4-wip-backup/` (`tracked-changes.patch`, `untracked.tar.gz`, `untracked.txt`). That WIP did not compile yet (`ReminderBackgroundService` references a missing `ICalendarClient`; `Reminders` missing on the response type). Restart only on explicit go-ahead.
+- Open: none blocking. Phase 4 is a new phase with its own requirements review.
