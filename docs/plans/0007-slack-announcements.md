@@ -49,7 +49,7 @@ This task implements the logic for identifying and sending calendar event remind
     - Rules: Never twice (ANN-004). A moved deadline gets new reminders (ANN-005). A missed one retries on the same due day (ANN-010). No reminder without a deadline, none for cancelled events (ANN-005).
     - Storage: Both due days key on the deadline date, so Phase 3's unique index `(event, start, type)` gives two distinct rows with no schema change.
     - Verification: Unit tests for the listed scenarios (`TimeProvider`-driven, DST-safe); build + tests + format green.
-- [ ] 6. Reminder text composer (ANN-013, ANN-006)
+- [x] 6. Reminder text composer (ANN-013, ANN-006)
     - Goal: The local LLM writes the Swedish reminder text, with the fixed templates as the guaranteed fallback.
     - Affected files: `src/SlackCalendarBot.Application/Features/AnnounceUpcomingEvents/` (composer interface, validation, fallback), new `src/SlackCalendarBot.Infrastructure/Llm/`, `Directory.Packages.props`, Host options, `tests/SlackCalendarBot.Application.Tests`, `tests/SlackCalendarBot.Infrastructure.Tests`, `README.md`.
     - Implementation:
@@ -77,11 +77,14 @@ This task implements the logic for identifying and sending calendar event remind
     - Verification: Worker cycle tests (full cycle: list window, due slice, Pending → compose → send → Sent; Slack error path; unknown-outcome path; the never-resent invariant); build + tests + format green; README lists the new config keys.
 
 ## Status
+- Last completed phase: 6, closed 2026-12-30. `feat/slack-announcements` at `3298785` (code), configuration shipped in `a817a6b` and this entry in the closing commit: build 0 warnings; 190 total, 0 failed, 7 skipped (Docker tests); `dotnet format --verify-no-changes` clean.
+    - Shipped in six steps: packages `844548a`; options and start-time validation `bd125a0`; application slice with `ReminderFacts`, approved templates and `ReminderTextValidator` `7ba1ff2`; composer and DI over the Agent Framework bridge (`AsAIAgent` + `get_event_facts` tool) `75311b4`; composer tests over a fake `IChatClient` `3298785`; `Llm` configuration section and README in `a817a6b`.
+    - De-risking probe against the installed packages passed before the composer was written: final text from `AgentResponse.Text`, exactly two `GetResponseAsync` calls, tool present in options, tool result in call-2 history. The agent-path decision and the package choice are recorded in the implementation section above.
 - Last completed phase: 5, closed 2026-12-30. `feat/slack-announcements` at `7ed3d81`: build 0 warnings; 149 total, 0 failed, 7 skipped (Docker tests); `dotnet format --verify-no-changes` clean.
     - Three open design points, resolved without further questions: the 09:00 check is evaluated in the event's start time zone, consistent with the existing due logic (fallback `"UTC"`); registration reminders are their own pass, not gated by the one-reminder-per-event priority (ANN-007/ANN-008 allow a due registration reminder on a day with an event reminder), with per-type dedup in the sent history (ANN-004); dedup is keyed on the deadline date plus type, per the phase storage requirement.
 - Phase 4 closed 2026-12-30. `feat/slack-announcements` at `3242b94`: build 0 warnings; 135 total, 0 failed, 7 skipped (Docker tests); `dotnet format --verify-no-changes` clean.
     - Shipped in three steps: `RegistrationDeadline` on the event model and through the create flow (`6752d99`), the deadline written to the calendar as the `Anmälan senast <YYYY-MM-DD>` description line (`8b65cc3`), read back from the description by the create and list parsers via the shared `RegistrationDeadlineParser` (`3242b94`). The storage convention is recorded at CAL-011 in `docs/business-rules/calendar.md`.
 - 2026-12-30: owner approved the phase 4–7 spec, answering requirements questions Q1–Q5: ANN-007/ANN-008 in scope (ANN-008 activated), reminders worded by the LLM (new ANN-013, timeout and max length configurable), the deadline stored in the event description (CAL-011 convention), composer built on the Microsoft Agent Framework with tool calls against local Ollama.
 - The earlier Phase 4 work in progress was **permanently deleted** on owner request (stash dropped as `d391cfc9`, `/tmp` backup removed, 2026-12-30). That code is gone and not recoverable; do not treat any description of the deleted WIP as a design precedent.
-- Next step: Phase 6 — LLM reminder text composer (ANN-013, ANN-006). Awaiting owner approval to start.
+- Next step: Phase 7 — worker, Slack delivery, wiring (ANN-001, ANN-002, ANN-004, ANN-010). Awaiting owner approval to start.
 - Not verifiable locally: real LLM wording quality (tests use a fake `IChatClient`) and real Slack channel delivery; Docker-backed tests skip locally and pass in CI.
