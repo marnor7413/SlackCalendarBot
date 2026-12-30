@@ -50,6 +50,7 @@ Answers question 4. One row at a time, written while the agent works.
 | 2026-12-29 | Fix missing Slack event handlers | gemma4:31b | Found the correct cause from the log. Made assumptions about SlackNet's registration instead of stating ignorance and asking for documentation, ignoring AGENTS.md. | Stopping and asking was the right behaviour. An exact code example in the prompt would have avoided the problem |
 | 2026-12-29 | Connect to Slack | gemma4:31b | Sent a huge payload for no clear reason, which used up the context window | Had to start over in a new chat. The cause is unknown |
 | 2026-12-30 | Reminders, phase 3 | gemma4:31b | Its summary described a method that did not exist, with details about how it worked. When asked for file name and code for each point, it reported correctly that 5 of 7 were missing | Never approve a phase from a summary. Ask for evidence in the code |\n| 2026-12-30 | Review of phase 3 | qwen3.8:27b | Reviewed the code gemma4:31b had written. Read the files, ran the tests and gave file names and code. Found a missing unique index that Gemma had claimed was there, and 3 failing tests. Missed four gaps that Claude found, but found three that Claude had missed | A second local model is a useful reviewer. Let another model than the author review each phase |
+| 2026-12-30 | Debug ReminderFormatter test failures | gemma4:31b | Concluded that `ReminderFormatterTests` was failing because of non-deterministic date formatting and "fixed" the formatter, when the tests passed all along. It ran `dotnet test --filter` repeatedly, but the runner is Microsoft.Testing.Platform and silently ignores that flag (warning MTP0001), so the same full run with 7 failures was re-interpreted as the formatter failing each time. The 7 failures were the 7 `SentReminderRepositoryTests`, which failed to skip because `MsSqlTestBase` builds the Testcontainers container in its constructor, which validates Docker availability before the `RUN_DATABASE_TESTS` skip check in `InitializeAsync` can run | The loop was caused by ignoring a warning in every run's output and by acting without proving a failure. The real defect (skip guard ineffective) was found by proving which tests failed |
 \n
 
 ## Model comparison
@@ -79,6 +80,7 @@ Business rules.
 | 2026-12-29 | Connect the bot to Slack | Git | | Failed to commit and push changes incrementally | Yes |
 | 2026-12-29 | Connect to Slack, new chat | Git | | Did not commit often. Committed without building first. Happened several times | Yes |
 | 2026-12-29 | Connect to Slack | Git/Way of working | | Committed and pushed broken code without building or testing | Yes |
+| 2026-12-30 | Debug ReminderFormatter | Tests | | Acted on a failure it could not prove: misread 7 unrelated failing tests as formatter failures and edited the formatter. Repeated the same ignored-flag command loop | Yes |
 
 ## Conclusions
 
