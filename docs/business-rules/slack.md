@@ -66,5 +66,5 @@ Rules for interaction with members in Slack.
 - Rule: The bot writes short, plain Swedish without technical terms and requires no commands.
 - Why: Many members are not used to computers.
 - Retired: 2026-12-30
-- Reason: The bot does not always write Swedish anymore; it replies in the member's language (LLM-001), which also keeps the short and plain style requirement.
-- Replaced by: LLM-001
+- Reason: The bot does not always write Swedish anymore; it replies in the member's language (LLM-001). The short and plain style requirement remains in LLM-010, regardless of the language.
+- Replaced by: LLM-001 (language), LLM-010 (style)

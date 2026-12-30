@@ -7,7 +7,7 @@ How the LLM speaks, what it may calculate, and which tools it has.
 ### LLM-001: Reply in the member's language
 - Status: Active
 - Added: 2026-12-30
-- Rule: When the member writes to the bot in Swedish, the bot replies in Swedish; when the member writes in another language, the bot replies in English. The language is decided for each message, not remembered across the conversation. Replies are kept short and plain, without technical terms, and require no commands.
+- Rule: When the member writes to the bot in Swedish, the bot replies in Swedish; when the member writes in another language, the bot replies in English. The language is decided for each message, not remembered across the conversation.
 - Why: Every member should be able to converse in the language they use, and the bot should stay easy to use for members who are not used to computers (SLK-007, SLK-008).
 
 ### LLM-002: Stored event text is always Swedish
@@ -57,5 +57,11 @@ How the LLM speaks, what it may calculate, and which tools it has.
 - Added: 2026-12-30
 - Rule: For requests outside the bot's purpose, such as changing its tone, answering general questions like who is the president of the USA, searching the web, writing an application, or general math (LLM-008), the bot tells the member that it keeps the discussion within its purpose. It does so in the member's language (LLM-001) and tells what it can help with (SLK-008).
 - Why: The bot remains an assistant for the calendar events, and members should not expect it to do other work.
+
+### LLM-010: Short and plain writing
+- Status: Active
+- Added: 2026-12-30
+- Rule: Regardless of the language, the bot writes short and plain, without technical terms, and requires no commands (SLK-007, SLK-008).
+- Why: Many members are not used to computers (formerly SLK-006).
 
 ## Retired rules
