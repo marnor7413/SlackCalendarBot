@@ -65,7 +65,7 @@ This task implements the logic for identifying and sending calendar event remind
             - Registration, 7 days before: `Påminnelse: anmäl dig till <titel> — sista dag <vardag> <d mm>`
             - Registration, deadline day: `Påminnelse: sista dagen att anmäla sig till <titel> — <vardag> <d mm>`
     - Verification: Unit tests — valid text accepted; missing title/date/time/place, empty answer, timeout, over length all fall back; config validation at start; build + tests + format green.
-- [ ] 7. Worker, Slack delivery, wiring (ANN-001, ANN-002, ANN-004, ANN-010)
+- [x] 7. Worker, Slack delivery, wiring (ANN-001, ANN-002, ANN-004, ANN-010)
     - Goal: A `BackgroundService` runs at startup and every `Announcements:PollInterval` (default 00:20:00): list events, run the due slice, and for each due reminder save Pending, compose the text, send it to the appointed channel and mark Sent.
     - Affected files: `src/SlackCalendarBot.Host/` (worker, `Program.cs`), `README.md`, `tests/SlackCalendarBot.Application.Tests`.
     - Implementation:
@@ -77,6 +77,10 @@ This task implements the logic for identifying and sending calendar event remind
     - Verification: Worker cycle tests (full cycle: list window, due slice, Pending → compose → send → Sent; Slack error path; unknown-outcome path; the never-resent invariant); build + tests + format green; README lists the new config keys.
 
 ## Status
+- Last completed phase: 7, closed 2026-12-30. `feat/slack-announcements` at `3d3aeaf`: build 0 warnings; 209 total, 0 failed, 7 skipped (Docker tests); `dotnet format --verify-no-changes` clean.
+    - Shipped in eight steps: the Slack send boundary in the application slice `0ae473d`; the wrap of definite Slack send failures, whose row is removed so ANN-010 retries the reminder on the same due day `b666956`; sending through `ISlackClient` `0a74309`; `Announcements` options with start-time validation `f784186`; the send cycle Pending → compose → send → Sent `1f4e600`; cancellation propagated from the send loop `0152bc6`; the cycle tests (7) `9b749cd`; the `AnnouncementsWorker` background service — one cycle at startup, then every `Announcements:PollInterval`, its own DI scope per cycle, a failed cycle logged and retried at the next poll, quiet on shutdown — `8dae01a`. The `Announcements` README keys in `b1cf8d9`.
+    - Known gap: the thin `AnnouncementsWorker` loop has no dedicated unit test; the cycle it drives is fully covered by `SendAnnouncementsTests`.
+    - Phase 7 journal entries are at `755af2e`, `ebd3afe`, `c80fa72` and `193c031`; the stray `\n` was removed with owner approval in `3d3aeaf`.
 - Last completed phase: 6, closed 2026-12-30. `feat/slack-announcements` at `3298785` (code), configuration shipped in `a817a6b` and this entry in the closing commit: build 0 warnings; 190 total, 0 failed, 7 skipped (Docker tests); `dotnet format --verify-no-changes` clean.
     - Shipped in six steps: packages `844548a`; options and start-time validation `bd125a0`; application slice with `ReminderFacts`, approved templates and `ReminderTextValidator` `7ba1ff2`; composer and DI over the Agent Framework bridge (`AsAIAgent` + `get_event_facts` tool) `75311b4`; composer tests over a fake `IChatClient` `3298785`; `Llm` configuration section and README in `a817a6b`.
     - De-risking probe against the installed packages passed before the composer was written: final text from `AgentResponse.Text`, exactly two `GetResponseAsync` calls, tool present in options, tool result in call-2 history. The agent-path decision and the package choice are recorded in the implementation section above.
@@ -86,5 +90,6 @@ This task implements the logic for identifying and sending calendar event remind
     - Shipped in three steps: `RegistrationDeadline` on the event model and through the create flow (`6752d99`), the deadline written to the calendar as the `Anmälan senast <YYYY-MM-DD>` description line (`8b65cc3`), read back from the description by the create and list parsers via the shared `RegistrationDeadlineParser` (`3242b94`). The storage convention is recorded at CAL-011 in `docs/business-rules/calendar.md`.
 - 2026-12-30: owner approved the phase 4–7 spec, answering requirements questions Q1–Q5: ANN-007/ANN-008 in scope (ANN-008 activated), reminders worded by the LLM (new ANN-013, timeout and max length configurable), the deadline stored in the event description (CAL-011 convention), composer built on the Microsoft Agent Framework with tool calls against local Ollama.
 - The earlier Phase 4 work in progress was **permanently deleted** on owner request (stash dropped as `d391cfc9`, `/tmp` backup removed, 2026-12-30). That code is gone and not recoverable; do not treat any description of the deleted WIP as a design precedent.
-- Next step: Phase 7 — worker, Slack delivery, wiring (ANN-001, ANN-002, ANN-004, ANN-010). Awaiting owner approval to start.
+- Next step: all plan phases complete. For the owner: run the host for the live check (real LLM wording and real Slack delivery, see the note below), then decide what happens next with the branch — it is not yet proposed as a pull request.
+    - Open questions: none blocking. The only outstanding behavior check is the live end-to-end run of the announcements feature.
 - Not verifiable locally: real LLM wording quality (tests use a fake `IChatClient`) and real Slack channel delivery; Docker-backed tests skip locally and pass in CI.
