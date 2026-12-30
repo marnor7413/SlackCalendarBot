@@ -8,7 +8,9 @@ fail startup with an error that names the file.
 
 Owner decisions:
 - Work lands on the current branch (`feat/slack-announcements`), right after plan 0007.
-- Phase 2 uses the owner's inline snippet in `Program.cs` (no extension class).
+- Phase 2 originally used the owner's inline snippet in `Program.cs`; the owner later
+  asked to move it into the extension method in
+  `Extensions/UserAppSettingsExtensions.cs`, leaving `Program.cs` clean.
 - Phase 1 uses the owner's `csproj` item verbatim.
 - Secrets handled by the owner outside the repository; never written to files,
   commits, logs.
@@ -45,16 +47,13 @@ the repo) before planning:
     - Goal: the user file is added as an optional, reload-on-change source after
       `appsettings.{Env}.json`; env vars and command line re-added afterwards so
       they still win. Corrupt file fails startup, naming the file.
-    - Affected files: `src/SlackCalendarBot.Host/Program.cs` (inline snippet, owner's code):
-      ```csharp
-      builder.Configuration
-          .AddJsonFile(
-              $"appsettings.{builder.Environment.EnvironmentName}.user.json",
-              optional: true,
-              reloadOnChange: true)
-          .AddEnvironmentVariables()
-          .AddCommandLine(args);
-      ```
+    - Affected files:
+      - `src/SlackCalendarBot.Host/Extensions/UserAppSettingsExtensions.cs` —
+        `AddLocalUserAppSettings(builder, args)` adds the optional,
+        reload-on-change `appsettings.{env}.user.json`, then re-adds
+        `AddEnvironmentVariables()` and `AddCommandLine(args)` so they still win.
+      - `src/SlackCalendarBot.Host/Program.cs` — one call after
+        `WebApplication.CreateBuilder(args)`.
     - Verification: build + tests + `dotnet format --verify-no-changes` pass.
       Corrupt-file behavior already proven by the probe (above); live check in
       phase 4.
