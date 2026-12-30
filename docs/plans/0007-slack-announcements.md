@@ -1,6 +1,6 @@
 # Plan: Build the Reminders
 
-This task implements the logic for identifying and sending calendar event reminders to Slack, ensuring no duplicates and correct timing across different types of reminders. It implements ANN-001 to ANN-006 and ANN-009 to ANN-012. ANN-007 and ANN-008 are out of scope.
+This task implements the logic for identifying and sending calendar event reminders to Slack, ensuring no duplicates and correct timing across different types of reminders. It implements ANN-001 to ANN-013.
 
 ## Phases
 
@@ -38,23 +38,48 @@ This task implements the logic for identifying and sending calendar event remind
     - Verification: Migration created. Integration tests using `mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04` skip locally and pass in GitHub Actions.
       - Fix (2026-12-30): `MsSqlTestBase` built the Testcontainers container in its constructor, so `Build()` validated Docker before the `RUN_DATABASE_TESTS` check could run. The 7 tests failed instead of skipping on machines without Docker. The container is now built in `InitializeAsync()`, after the skip check. Verified locally: 74 total, 0 failed, 7 skipped.
 
-- [ ] 4. Slack messaging and background service
-    - Goal: Implement scheduling and formatting of reminders.
-    - Affected files: `src/SlackCalendarBot/src/SlackCalendarBot.Host/`, `src/SlackCalendarBot/src/SlackCalendarBot.Infrastructure/Slack/`, `src/SlackCalendarBot/README.md`.
-    - Requirements:
-        - `BackgroundService` running at :00, :20, :40 and startup.
-        - Config: `Announcements:PollInterval` (default 00:20:00) and `Slack:ChannelId`.
-        - Range: Next 8 days, all pages.
-        - Formatting: `SlackNet.Blocks` plain text for calendar data. Fallback text set.
-        - Swedish localization for weekdays/months.
-        - Logging: Event ID and type only.
-    - Verification: 
-        - Unit tests for block construction and formatting.
-        - Worker cycle verified (mocked boundaries).
-        - README.md updated with config and migration steps.
+- [ ] 4. Registration deadline on events (CAL-011, ANN-007, ANN-008)
+    - Goal: An event can carry a registration deadline. It is stored on the event, written to the calendar as the description line `Anmälan senast <datum>`, and read back when events are listed.
+    - Affected files: `src/SlackCalendarBot.Domain/Events/CalendarEvent.cs` and `NewEvent.cs` (new `RegistrationDeadline`), `src/SlackCalendarBot.Domain/Announcements/ReminderType.cs` (new registration reminder type), `src/SlackCalendarBot.Application/Features/CreateCalendarEvent/`, `src/SlackCalendarBot.Infrastructure/Calendars/EventCreationParser.cs` and `EventListParser.cs`, Host event request model, `tests/SlackCalendarBot.Domain.Tests`, `tests/SlackCalendarBot.Application.Tests`.
+    - Rules: The deadline belongs to the event and is not its own calendar event (CAL-011). The bot records it only when the member mentions registering, and asks for the date when the mention has none (CAL-007). Storage convention to record in `calendar.md` with this phase: the deadline is stored and shown in the event description as `Anmälan senast <datum>`.
+    - Verification: Unit tests — parse with and without the line, malformed line ignored, created event carries the line, `NewEvent` accepts the deadline, list flow returns it; build + tests + format green.
+- [ ] 5. Registration reminders are due (ANN-008, ANN-010)
+    - Goal: The due-reminder slice also returns registration reminders: due at 09:00 Swedish time 7 days before the deadline and on the deadline day.
+    - Affected files: `src/SlackCalendarBot.Application/Features/AnnounceUpcomingEvents/`, `tests/SlackCalendarBot.Application.Tests`.
+    - Rules: Never twice (ANN-004). A moved deadline gets new reminders (ANN-005). A missed one retries on the same due day (ANN-010). No reminder without a deadline, none for cancelled events (ANN-005).
+    - Storage: Both due days key on the deadline date, so Phase 3's unique index `(event, start, type)` gives two distinct rows with no schema change.
+    - Verification: Unit tests for the listed scenarios (`TimeProvider`-driven, DST-safe); build + tests + format green.
+- [ ] 6. Reminder text composer (ANN-013, ANN-006)
+    - Goal: The local LLM writes the Swedish reminder text, with the fixed templates as the guaranteed fallback.
+    - Affected files: `src/SlackCalendarBot.Application/Features/AnnounceUpcomingEvents/` (composer interface, validation, fallback), new `src/SlackCalendarBot.Infrastructure/Llm/`, `Directory.Packages.props`, Host options, `tests/SlackCalendarBot.Application.Tests`, `tests/SlackCalendarBot.Infrastructure.Tests`, `README.md`.
+    - Implementation:
+        - Packages (approved 2026-12-30): `Microsoft.Agents.AI` (MIT) — `AIAgent` with tool calls via `AIFunctionFactory`. `Microsoft.Extensions.AI.Ollama` (MIT) — `IChatClient` for local Ollama. Alternative considered and declined by the owner: plain `Microsoft.Extensions.AI`.
+        - The agent gets a `get_event_facts` tool that returns the stored facts (title, date, time, place, deadline) and is instructed to use only those (ANN-006).
+        - Config (strongly typed options, validated at start; ANN-013): `Llm:Endpoint`, `Llm:Model`, `Llm:Timeout` (default 00:00:30), `Llm:MaxCharacters` (default 300).
+        - Validation: the text contains the exact title, the Swedish weekday and date, the time if any, the place if any, and the deadline for registration reminders. On missing or wrong facts, empty answer, timeout or over length: the standard template is sent instead.
+        - Fallback templates (approved 2026-12-30) — Swedish weekday + short month, e.g. "lördag 3 jan"; times "kl. HH:MM–HH:MM"; place last:
+            - 7 days: `Påminnelse: <titel> om sju dagar — <vardag> <d mm>[, kl. HH:MM–HH:MM][, <plats>]`
+            - Day before: `Påminnelse: <titel> imorgon — <vardag> <d mm>[, kl. HH:MM–HH:MM][, <plats>]`
+            - Late, same day: `Påminnelse: <titel> i dag — <vardag> <d mm>[, kl. HH:MM–HH:MM][, <plats>]`
+            - One hour before: `Påminnelse: <titel> om en timme — <vardag> <d mm>, kl. HH:MM`
+            - Registration, 7 days before: `Påminnelse: anmäl dig till <titel> — sista dag <vardag> <d mm>`
+            - Registration, deadline day: `Påminnelse: sista dagen att anmäla sig till <titel> — <vardag> <d mm>`
+    - Verification: Unit tests — valid text accepted; missing title/date/time/place, empty answer, timeout, over length all fall back; config validation at start; build + tests + format green.
+- [ ] 7. Worker, Slack delivery, wiring (ANN-001, ANN-002, ANN-004, ANN-010)
+    - Goal: A `BackgroundService` runs at startup and every `Announcements:PollInterval` (default 00:20:00): list events, run the due slice, and for each due reminder save Pending, compose the text, send it to the appointed channel and mark Sent.
+    - Affected files: `src/SlackCalendarBot.Host/` (worker, `Program.cs`), `README.md`, `tests/SlackCalendarBot.Application.Tests`.
+    - Implementation:
+        - Range: now to now + `Announcements:PreviewDays` (default 28), all pages — wider than the event window, because registration deadlines can fall before the event itself (ANN-007/ANN-008).
+        - Channel: `Slack:ChannelId`, already `ISlackConfiguration.AppointedChannelId`.
+        - Delivery errors: definite Slack error removes the Pending row (retry same due day per ANN-010); unknown outcome keeps it Pending and it is never resent (ANN-010).
+        - LLM output is untrusted input: validated before sending (ANN-013).
+        - Logging: event ID and reminder type only.
+    - Verification: Worker cycle tests (full cycle: list window, due slice, Pending → compose → send → Sent; Slack error path; unknown-outcome path; the never-resent invariant); build + tests + format green; README lists the new config keys.
 
 ## Status
 - Last completed phase: 3, closed 2026-12-30. CI green on `feat/slack-announcements` (run 52689464013): build `-warnaserror` 0 warnings / 0 errors; 124 total, 0 failed, 0 skipped — the 7 database tests ran with `RUN_DATABASE_TESTS="true"` and passed; `dotnet format --verify-no-changes` exit 0.
     - Fixes to close the phase: pinned transitive `System.Security.Cryptography.Pkcs`/`.Xml` to 10.0.16 (NU1902/NU1903 under `-warnaserror`), used the non-obsolete `MsSqlBuilder(string image)` constructor (CS0618), threaded `TestContext.Current.CancellationToken` into the repository calls (xUnit1051), and applied whitespace-only format fixes.
-- Phase 4 is **not started**. The earlier Phase 4 work in progress was rolled back and then **permanently deleted** on owner request (stash dropped as `d391cfc9`, `/tmp` backup removed, 2026-12-30). That code is gone and not recoverable. When Phase 4 restarts (explicit go-ahead only), it is built entirely from the Phase 4 spec above and the business rules in `docs/business-rules/announcements.md`; do not treat any description of the deleted WIP as a design precedent.
-- Open: none blocking. Phase 4 is a new phase with its own requirements review.
+- 2026-12-30: owner approved the phase 4–7 spec, answering requirements questions Q1–Q5: ANN-007/ANN-008 in scope (ANN-008 activated), reminders worded by the LLM (new ANN-013, timeout and max length configurable), the deadline stored in the event description (CAL-011 convention), composer built on the Microsoft Agent Framework with tool calls against local Ollama.
+- The earlier Phase 4 work in progress was **permanently deleted** on owner request (stash dropped as `d391cfc9`, `/tmp` backup removed, 2026-12-30). That code is gone and not recoverable; do not treat any description of the deleted WIP as a design precedent.
+- Next step: Phase 4 — registration deadline on events.
+- Not verifiable locally: real LLM wording quality (tests use a fake `IChatClient`) and real Slack channel delivery; Docker-backed tests skip locally and pass in CI.
