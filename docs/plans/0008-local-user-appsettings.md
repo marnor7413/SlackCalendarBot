@@ -66,7 +66,7 @@ the repo) before planning:
     - Affected files: `README.md`.
     - Verification: section reads correctly and matches phases 1–2.
 
-- [ ] 4. Live start (owner runs)
+- [x] 4. Live start (owner runs)
     - Goal: prove the override live and that the file is ignored by git.
     - Steps (by the owner, on `feat/slack-announcements`):
       1. Create `src/SlackCalendarBot.Host/appsettings.Development.user.json`:
@@ -82,6 +82,8 @@ the repo) before planning:
 
 ## Status
 
-- Last completed: phase 3.
-- Next step: phase 4 (owner runs the live start).
-- Open questions: none — owner confirmed branch choice and exact code.
+- Last completed: phase 4 — plan closed.
+- Next step: none. Owner confirmed the live start on 2026-12-30: the Debug
+  announcement line appeared with the user file present, disappeared after
+  deleting it, and `git status` stayed clean.
+- Open questions: none.
