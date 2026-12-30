@@ -32,4 +32,24 @@ public sealed class SlackClient : ISlackClient
             throw new SlackSendFailedException(slackError);
         }
     }
+
+    public async Task UpdateMessageAsync(string channelId, string ts, string text, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await _apiClient.Chat.Update(new MessageUpdate
+            {
+                ChannelId = channelId,
+                Ts = ts,
+                Text = text
+            }, cancellationToken);
+        }
+        // SlackNet throws SlackException only when Slack answered ok=false: the update
+        // definitely did not take effect, so it is safe to try again (ANN-010).
+        // Any other failure leaves the outcome unknown and must not be wrapped.
+        catch (SlackNet.SlackException slackError)
+        {
+            throw new SlackUpdateFailedException(slackError);
+        }
+    }
 }

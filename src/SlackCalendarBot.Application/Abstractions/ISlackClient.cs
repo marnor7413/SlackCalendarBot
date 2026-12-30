@@ -1,7 +1,7 @@
 namespace SlackCalendarBot.Application.Abstractions;
 
 /// <summary>
-/// Sends messages to Slack channels.
+/// Sends messages to Slack channels and updates already-sent ones.
 /// </summary>
 public interface ISlackClient
 {
@@ -19,4 +19,19 @@ public interface ISlackClient
     /// Per ANN-010 the caller must not resend it.
     /// </remarks>
     Task SendMessageAsync(string channelId, string text, string? threadTs = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Updates the text of a message the bot already sent in a channel.
+    /// </summary>
+    /// <param name="channelId">The channel the message was sent to.</param>
+    /// <param name="ts">The timestamp of the message to update.</param>
+    /// <param name="text">The new message text.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <exception cref="SlackUpdateFailedException">Slack answered that the update was not applied,
+    /// for example because the channel does not exist (ANN-010: a definite failure the caller may retry).</exception>
+    /// <remarks>
+    /// Any other failure leaves the outcome unknown — the update may or may not have been applied.
+    /// Per ANN-010 the caller must not retry it.
+    /// </remarks>
+    Task UpdateMessageAsync(string channelId, string ts, string text, CancellationToken cancellationToken = default);
 }
