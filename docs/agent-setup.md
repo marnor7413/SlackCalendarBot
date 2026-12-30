@@ -96,6 +96,13 @@ them.
 # Working rules
 
 ## Way of working
+- Requirements before plan. For a new feature, or a change in behavior, read the relevant documentation in the repository first. Then list, briefly:
+  1. What I have stated, with the source (my message, a business rule or a decision in the repository).
+  2. What is missing or ambiguous, as questions. Ask all of them at once, explain what each answer affects and recommend an answer.
+  3. What you assume. Never present an assumption as a requirement.
+  Wait for my answers before you present a plan.
+- Always ask about: what is out of scope, what happens when something fails, which data is stored and where, and any new dependency.
+- Skip this step when my message already answers these points. Say so in one line and go directly to the plan. Do not ask about details that have no effect on behavior.
 - Plan first. Before changing any file, present a plan with numbered phases. Give each phase a goal, the files or areas affected and a verification criterion that can be checked. Wait for my approval.
 - Skip the plan only when the task changes a single file and does not change behavior, for example a typo or a comment.
 - Work on one phase at a time. Do not start work that belongs to a later phase.

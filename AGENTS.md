@@ -53,6 +53,7 @@ These rules are specific to SlackCalendarBot and take precedence over the genera
 - **Server time zone:** Never use the server's local time zone to interpret, calculate or display event times.
 - **LLM output is untrusted input:** Parse it into a typed model and validate it before use. If parsing or validation fails, do not create an event and report the error in Slack.
 - **LLM configuration:** Read the endpoint and model name from configuration only. Never hardcode them.
+- **Storage:** SQL Server through EF Core. Never SQLite or EF Core InMemory, not even in tests.
 
 ## Business rules
 
