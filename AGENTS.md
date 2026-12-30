@@ -66,6 +66,13 @@ Business rules live in `docs/business-rules/`.
 - You may add rules as Proposed. Only I can make a rule Active or Retired.
 - Mention the rule ID in tests that verify a rule.
 
+## Evaluation journal
+
+`docs/evaluation.md` is a shared journal.
+
+- It is append-only. When asked to record an entry, add rows to the correct table. Never rewrite or replace existing content.
+- If existing content is changed or overwritten, report it and revert it with `git restore docs/evaluation.md`. Do not silently fix it.
+
 ## Commands
 Run from the directory that contains the solution file.
 
