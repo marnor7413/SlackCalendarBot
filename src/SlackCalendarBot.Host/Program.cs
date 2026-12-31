@@ -9,6 +9,7 @@ using SlackCalendarBot.Host.Features.ListCalendars;
 using SlackCalendarBot.Host.Features.ListUpcomingEvents;
 using SlackCalendarBot.Infrastructure.Calendars;
 using SlackCalendarBot.Infrastructure.Extensions;
+using SlackCalendarBot.Infrastructure.Logging;
 using SlackCalendarBot.Infrastructure.Slack;
 using SlackNet.AspNetCore;
 using SlackNet.Events;
@@ -34,6 +35,7 @@ builder.Services.AddScoped<ListUpcomingEvents>();
 builder.Services.AddScoped<CreateCalendarEvent>();
 builder.Services.AddScoped<SendAnnouncements>();
 builder.Services.AddHostedService<AnnouncementsWorker>();
+builder.Services.AddHostedService<LogSinkWorker>();
 
 var app = builder.Build();
 

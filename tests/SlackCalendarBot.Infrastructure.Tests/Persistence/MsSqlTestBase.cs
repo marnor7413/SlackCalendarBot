@@ -13,7 +13,7 @@ public abstract class MsSqlTestBase : IAsyncLifetime
 
     private MsSqlContainer? _msSqlContainer;
 
-    protected async Task<AnnouncementDbContext> CreateDbContextAsync()
+    protected async Task<DbContextOptions<AnnouncementDbContext>> CreateDbContextOptionsAsync()
     {
         if (_msSqlContainer is null)
         {
@@ -21,11 +21,14 @@ public abstract class MsSqlTestBase : IAsyncLifetime
                 "The test container was not started. Set RUN_DATABASE_TESTS=true to run database tests.");
         }
 
-        var options = new DbContextOptionsBuilder<AnnouncementDbContext>()
+        return new DbContextOptionsBuilder<AnnouncementDbContext>()
             .UseSqlServer(_msSqlContainer.GetConnectionString())
             .Options;
+    }
 
-        var context = new AnnouncementDbContext(options);
+    protected async Task<AnnouncementDbContext> CreateDbContextAsync()
+    {
+        var context = new AnnouncementDbContext(await CreateDbContextOptionsAsync());
 
         // Ensure database is created and migrations are applied
         await context.Database.MigrateAsync();
