@@ -50,6 +50,21 @@ public class ConversationFactsTests
         Assert.Equal("2027-01-11T18:00", @event.StartIso);
         Assert.Equal("2027-01-11T20:00", @event.EndIso);
         Assert.Equal("Europe/Stockholm", @event.TimeZone);
+        Assert.Null(@event.Description);
+    }
+
+    [Fact]
+    public void Create_WhenEventHasDescription_MapsDescriptionToFacts_Llm007()
+    {
+        var @event = TimedEvent()
+            with
+        {
+            Description = "Medbring egen städutrustning."
+        };
+
+        var facts = ConversationFacts.Create("Har någon av dem en beskrivning?", Today, new[] { @event });
+
+        Assert.Equal("Medbring egen städutrustning.", facts.Events[0].Description);
     }
 
     [Fact]

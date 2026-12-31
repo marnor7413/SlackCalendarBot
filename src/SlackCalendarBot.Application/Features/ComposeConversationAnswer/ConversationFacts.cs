@@ -59,6 +59,9 @@ public sealed record ConversationEventFacts
     /// <summary>The event place, or null when the event has none.</summary>
     public string? Place { get; init; }
 
+    /// <summary>The event description, exactly as stored, or null when the event has none.</summary>
+    public string? Description { get; init; }
+
     /// <summary>The event date, ISO 8601 (yyyy-MM-dd), for the date and time tool (LLM-005).</summary>
     public required string IsoDate { get; init; }
 
@@ -79,6 +82,7 @@ public sealed record ConversationEventFacts
             WeekdayDate = SwedishDate(@event.Start.Date),
             Time = TimeText(@event),
             Place = @event.Location,
+            Description = @event.Description,
             IsoDate = @event.Start.Date.ToString("yyyy-MM-dd"),
             StartIso = @event.Start.Time is { } start ? $"{@event.Start.Date:yyyy-MM-dd}T{start:HH:mm}" : null,
             EndIso = @event.End.Time is { } end ? $"{@event.End.Date:yyyy-MM-dd}T{end:HH:mm}" : null,
