@@ -21,6 +21,7 @@ public sealed class SentReminderRepositoryTests : MsSqlTestBase
         {
             Id = Guid.NewGuid(),
             EventId = "evt_123",
+            EventName = "Teammeeting",
             StartAsText = "2026-12-31 10:00",
             Type = ReminderType.OneHour,
             Status = SentReminderStatus.Pending,
@@ -35,6 +36,7 @@ public sealed class SentReminderRepositoryTests : MsSqlTestBase
         var reminders = await repository.GetRemindersForEventsAsync(new[] { "evt_123" }, TestContext.Current.CancellationToken);
         Assert.Single(reminders);
         Assert.Equal("evt_123", reminders[0].EventId);
+        Assert.Equal("Teammeeting", reminders[0].EventName); // ANN-014: the event name survives a round trip
     }
 
     [Fact]
@@ -47,6 +49,7 @@ public sealed class SentReminderRepositoryTests : MsSqlTestBase
         {
             Id = Guid.NewGuid(),
             EventId = "evt_123",
+            EventName = "Teammeeting",
             StartAsText = "2026-12-31 10:00",
             Type = ReminderType.OneHour,
             Status = SentReminderStatus.Pending,
@@ -58,6 +61,7 @@ public sealed class SentReminderRepositoryTests : MsSqlTestBase
         {
             Id = Guid.NewGuid(),
             EventId = "evt_123",
+            EventName = "Teammeeting",
             StartAsText = "2026-12-31 10:00",
             Type = ReminderType.OneHour,
             Status = SentReminderStatus.Pending,
@@ -83,6 +87,7 @@ public sealed class SentReminderRepositoryTests : MsSqlTestBase
         {
             Id = Guid.NewGuid(),
             EventId = "evt_123",
+            EventName = "Teammeeting",
             StartAsText = "2026-12-31 10:00",
             Type = ReminderType.OneHour,
             Status = SentReminderStatus.Pending,
@@ -94,6 +99,7 @@ public sealed class SentReminderRepositoryTests : MsSqlTestBase
         {
             Id = Guid.NewGuid(),
             EventId = "EVT_123",
+            EventName = "Teammeeting",
             StartAsText = "2026-12-31 10:00",
             Type = ReminderType.OneHour,
             Status = SentReminderStatus.Pending,
@@ -120,6 +126,7 @@ public sealed class SentReminderRepositoryTests : MsSqlTestBase
         {
             Id = Guid.NewGuid(),
             EventId = "evt_123",
+            EventName = "Teammeeting",
             StartAsText = "2026-12-31 10:00",
             Type = ReminderType.OneHour,
             Status = SentReminderStatus.Pending,
@@ -147,6 +154,7 @@ public sealed class SentReminderRepositoryTests : MsSqlTestBase
         {
             Id = Guid.NewGuid(),
             EventId = "evt_123",
+            EventName = "Teammeeting",
             StartAsText = "2026-12-31 10:00",
             Type = ReminderType.OneHour,
             Status = SentReminderStatus.Pending,
@@ -176,6 +184,7 @@ public sealed class SentReminderRepositoryTests : MsSqlTestBase
         {
             Id = Guid.NewGuid(),
             EventId = "evt_123",
+            EventName = "Teammeeting",
             StartAsText = "2026-12-31 10:00",
             Type = ReminderType.OneHour,
             Status = SentReminderStatus.Sent,
@@ -205,6 +214,7 @@ public sealed class SentReminderRepositoryTests : MsSqlTestBase
         {
             Id = Guid.NewGuid(),
             EventId = "evt_1",
+            EventName = "Teammeeting",
             StartAsText = "2026-12-31 10:00",
             Type = ReminderType.OneHour,
             Status = SentReminderStatus.Pending,
@@ -214,6 +224,7 @@ public sealed class SentReminderRepositoryTests : MsSqlTestBase
         {
             Id = Guid.NewGuid(),
             EventId = "evt_2",
+            EventName = "Teammeeting",
             StartAsText = "2026-12-31 11:00",
             Type = ReminderType.SevenDays,
             Status = SentReminderStatus.Pending,

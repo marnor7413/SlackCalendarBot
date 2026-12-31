@@ -130,6 +130,7 @@ public sealed class SendAnnouncements
             new SentReminder
             {
                 EventId = reminder.EventId,
+                EventName = reminder.EventName, // ANN-014
                 StartAsText = reminder.StartAsText,
                 Type = reminder.Type,
                 Status = SentReminderStatus.Pending,
@@ -145,6 +146,7 @@ public sealed class SendAnnouncements
         // block the same reminder from being picked up again (ANN-009).
         return new SentReminderDto(
             reminder.EventId,
+            reminder.EventName,
             reminder.StartAsText,
             reminder.Type,
             reminder.SentAtUtc ?? reminder.CreatedAtUtc);

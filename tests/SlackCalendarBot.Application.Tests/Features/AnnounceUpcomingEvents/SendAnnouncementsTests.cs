@@ -45,6 +45,7 @@ public sealed class SendAnnouncementsTests
 
         Assert.NotNull(saved);
         Assert.Equal(EventId, saved!.EventId);
+        Assert.Equal("Teammeeting", saved.EventName); // ANN-014: the stored reminder carries the event name
         Assert.Equal(StartAsText, saved.StartAsText);
         Assert.Equal(ReminderType.OneHour, saved.Type);
         Assert.Equal(SentReminderStatus.Pending, saved.Status);
@@ -96,6 +97,7 @@ public sealed class SendAnnouncementsTests
             new SentReminder
             {
                 EventId = EventId,
+                EventName = "Teammeeting",
                 StartAsText = StartAsText,
                 Type = ReminderType.OneHour,
                 Status = SentReminderStatus.Pending,

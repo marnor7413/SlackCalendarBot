@@ -17,6 +17,11 @@ public sealed class SentReminderConfiguration : IEntityTypeConfiguration<SentRem
             .HasMaxLength(100)
             .UseCollation("Latin1_General_100_BIN2");
 
+        // ANN-014: no MaxLength on purpose (nvarchar(max)) — member-entered event
+        // titles must never be truncated, unlike the fixed format of StartAsText.
+        builder.Property(e => e.EventName)
+            .IsRequired();
+
         builder.Property(e => e.StartAsText)
             .IsRequired()
             .HasMaxLength(50);
