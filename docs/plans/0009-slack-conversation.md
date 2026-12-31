@@ -34,6 +34,24 @@ Owner decisions (2026-12-31):
 - New rules activated by the owner: SLK-011, ANN-014, LOG-001 and LOG-002
   (new Logging area file).
 
+Owner decisions (2026-12-31, after live testing of phase 4):
+- A creation request in Slack was answered with the event list, because
+  the LLM instructions never say that creating, changing or deleting an
+  event is not yet possible. Owner-approved fix: such requests get the
+  fixed purpose-keeping reply (LLM-009) until the creation slice is
+  built (new LLM-012, Proposed).
+- The console was flooded with hundreds of log lines in ~5 minutes while
+  the bot was idle: the sink's own "Dropped N log line(s)" line re-enters
+  its own queue every time the worker drops a batch. Owner-approved fix:
+  the sink's own diagnostic lines go to the console only and never
+  re-enter the buffer (new LOG-003, Proposed).
+- The log level must no longer live in the database. It moves to
+  appsettings in a dedicated `LogSink` section (owner chose option A:
+  dedicated section, console and store levels stay independent), default
+  warning and errors, and the `Settings` table is dropped by a new
+  migration (new LOG-004, Proposed, replacing the mechanism of LOG-002,
+  which the owner can retire).
+
 ## Phases
 
 - [x] 1. Align the three Configuration packages
@@ -113,9 +131,66 @@ Owner decisions (2026-12-31):
       case.
       Verification: tests citing CAL-005, SLK-004, SLK-007, SLK-008,
       SLK-010, SLK-011, LLM-001, LLM-009 and LLM-011 + gate.
-    - 4.5 Close out: tick this checkbox, update `## Status`, report to
-      the owner (branch, commits, verified, not verified), stop for phase
-      5.
+    - Close out: tick this checkbox, update `## Status`, report to
+      the owner (branch, commits, verified, not verified), stop for the
+      next phase.
+
+Phases added 2026-12-31 from live testing of phase 4, owner-approved:
+
+- [ ] 4.5 Purpose-keeping reply for creation/change/delete requests
+    - Goal: until the creation slice is built, a request in Slack to
+      create, change or delete an event is out of purpose and gets the
+      fixed purpose-keeping reply (LLM-009). Cause: the LLM instructions
+      never say creating, changing or deleting is not possible, so the
+      model answered from the event list. Fix: one instruction line
+      stating it, plus LLM-012 as Proposed in `llm.md` (owner activates).
+    - Affected files: `Instructions()` in
+      `src/SlackCalendarBot.Infrastructure/Llm/LlmConversationAnswerComposer.cs`;
+      `LlmConversationAnswerComposerTests.cs`; LLM-012 in
+      `docs/business-rules/llm.md`.
+    - Verification: new test first, red (instructions lack the statement)
+      then green; gate green; the owner re-runs the live Slack DM that
+      previously got the event list.
+
+- [ ] 4.6 Break the log sink's self-loop
+    - Goal: the sink's own "Dropped N log line(s) (LOG-002)" console line
+      never re-enters the buffer, so the drop → relog → drop cycle (one
+      EF SELECT per batch, hundreds of lines in ~5 minutes idle) stops.
+      Sink diagnostics stay console only. LOG-003 as Proposed in
+      `loggning.md` (owner activates).
+    - Affected files: `LogLineFilter.cs`, `LogSinkProvider.cs`,
+      `LogSinkWorker.cs` (comments/capture); `LogSinkProviderTests.cs`
+      and `LogSinkWorkerTests.cs`; LOG-003 in
+      `docs/business-rules/loggning.md`.
+    - Verification: new test first, red then green (sink's own category
+      is never captured); all existing logging tests pass; gate green;
+      the owner confirms the idle bot stays quiet in Slack.
+
+- [ ] 4.7 Log level from appsettings, remove the Settings table
+    - Goal: the minimum stored log level moves to a dedicated
+      `LogSink:MinimumLevel` section in appsettings (owner chose the
+      dedicated section: console and stored levels stay independent),
+      default Warning, read once per worker run via typed options with
+      monitor (editable in the file, no restart — keeps the LOG-002
+      property), replacing the per-batch SELECT. The `Settings` table
+      (single purpose: the log level) is removed: `Setting` entity,
+      `SettingConfiguration`, the `DbSet`, plus a new migration dropping
+      `scb.Settings`; the applied `AddLogEntriesAndSettings` migration
+      stays untouched. LOG-004 as Proposed in `loggning.md`, replacing
+      the mechanism of LOG-002, which the owner retires when ready.
+    - Affected files: new `LogSinkOptions` option class;
+      `LogSinkWorker.cs`, `LogLineFilter.cs`;
+      `AnnouncementInfrastructureExtensions.cs` (registration);
+      `Setting.cs`, `SettingConfiguration.cs`,
+      `AnnouncementDbContext.cs`; new drop migration;
+      `LogSinkWorkerTests.cs` rewritten options-based;
+      `src/SlackCalendarBot.Host/appsettings.json`;
+      `docs/business-rules/loggning.md`.
+    - Verification: new test first, red then green (level set from
+      appsettings is honored, no DB read); default-Warning and
+      explicit-level facts pass locally and in CI; gate green; generated
+      migration SQL reviewed before commit; the owner runs the migration
+      and confirms the bot starts and stores at the chosen level.
 
 - [ ] 5. SLK-009: 3-second notice and replacement
     - Goal: while an answer is in progress, if it is still not ready after
@@ -141,8 +216,11 @@ SentReminders are in scope.)
 
 ## Status
 
-- Last completed: phase 4, all steps 4.1–4.5 (4.1 `bb3660e`, 4.2 `e14ed68`,
-  4.3 `8a5de77`, 4.4 `d95295a`; 4.5 is this tick).
-- Next step: phase 5 (SLK-009: 3-second notice and replacement) — waiting
-  for the owner's go-ahead.
+- Last completed: phase 4, all steps 4.1–close out (4.1 `bb3660e`,
+  4.2 `e14ed68`, 4.3 `8a5de77`, 4.4 `d95295a`, close out `a58b9fc`).
+- Next step: phase 4.5 — purpose-keeping reply for creation/change/delete
+  requests (regression from the owner's live testing, 2026-12-31).
+- Queued behind 4.5: phase 4.6 (break the log sink's self-loop), then
+  phase 4.7 (log level from appsettings, Settings table removed). Phase 5
+  (SLK-009) starts only after, with the owner's go-ahead.
 - Open questions: none.
