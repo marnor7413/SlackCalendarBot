@@ -60,6 +60,19 @@ public sealed class LlmConversationAnswerComposerTests
     }
 
     [Fact]
+    public async Task ComposeAsync_InstructionsStateCreatingChangingAndDeletingIsNotPossible_Llm012()
+    {
+        var facts = Facts();
+        var client = new FakeChatClient(ValidText);
+        var composer = Composer(client);
+
+        _ = await composer.ComposeAsync(facts, CancellationToken.None);
+
+        // Until the creation slice exists, a request to create, change or delete an event is out of purpose and gets the fixed purpose-keeping reply (LLM-012, LLM-009).
+        Assert.Contains("Du kan inte skapa, ändra eller ta bort händelser", client.Instructions);
+    }
+
+    [Fact]
     public async Task ComposeAsync_WhenTextIsNotUnderstoodSwedishMarker_SendsFixedSwedishReply_Slk008()
     {
         var facts = Facts();
@@ -198,6 +211,8 @@ public sealed class LlmConversationAnswerComposerTests
 
         public HashSet<string> OfferedTools { get; } = new();
 
+        public string? Instructions { get; private set; }
+
         public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -211,6 +226,8 @@ public sealed class LlmConversationAnswerComposerTests
                     OfferedTools.Add(tool.Name);
                 }
             }
+
+            Instructions = options?.Instructions;
 
             var list = messages.ToList();
             if (CallCount >= 2)
