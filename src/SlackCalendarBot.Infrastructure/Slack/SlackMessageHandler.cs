@@ -47,7 +47,8 @@ public sealed class SlackMessageHandler : IEventHandler<MessageEvent>
                 ChannelId: messageEvent.Channel,
                 IsPrivateMessage: true,
                 IsMention: false,
-                ThreadId: messageEvent.ThreadTs);
+                ThreadId: messageEvent.ThreadTs,
+                Text: messageEvent.Text);
 
             var response = _useCase.Execute(request);
 

@@ -34,7 +34,8 @@ public sealed class SlackMentionHandler : IEventHandler<AppMention>
                 ChannelId: appMention.Channel,
                 IsPrivateMessage: false,
                 IsMention: true,
-                ThreadId: appMention.ThreadTs);
+                ThreadId: appMention.ThreadTs,
+                Text: appMention.Text);
 
             var response = _useCase.Execute(request);
 

@@ -21,7 +21,7 @@ public sealed class HandleSlackMessageTests
     [Fact]
     public void Execute_WhenMessageIsFromBot_ReturnsNoReply_SLK_005()
     {
-        var request = new HandleSlackMessageRequest("m1", "u1", true, "C-APPOINTED", false, true, null);
+        var request = new HandleSlackMessageRequest("m1", "u1", true, "C-APPOINTED", false, true, null, null);
 
         var result = _handler.Execute(request);
 
@@ -31,7 +31,7 @@ public sealed class HandleSlackMessageTests
     [Fact]
     public void Execute_WhenMessageIsDuplicate_ReturnsNoReply_SLK_004()
     {
-        var request = new HandleSlackMessageRequest("m1", "u1", false, "C-APPOINTED", false, true, null);
+        var request = new HandleSlackMessageRequest("m1", "u1", false, "C-APPOINTED", false, true, null, null);
         _idempotencyService.HasBeenProcessed("m1").Returns(true);
 
         var result = _handler.Execute(request);
@@ -42,7 +42,7 @@ public sealed class HandleSlackMessageTests
     [Fact]
     public void Execute_WhenMessageIsInOtherChannel_ReturnsNoReply_SLK_001()
     {
-        var request = new HandleSlackMessageRequest("m1", "u1", false, "C-OTHER", false, true, null);
+        var request = new HandleSlackMessageRequest("m1", "u1", false, "C-OTHER", false, true, null, null);
 
         var result = _handler.Execute(request);
 
@@ -52,7 +52,7 @@ public sealed class HandleSlackMessageTests
     [Fact]
     public void Execute_WhenMentionInAppointedChannel_ReturnsReplyInThreadWithNote_SLK_001_SLK_002_SLK_003_SLK_010()
     {
-        var request = new HandleSlackMessageRequest("m1", "u1", false, "C-APPOINTED", false, true, null);
+        var request = new HandleSlackMessageRequest("m1", "u1", false, "C-APPOINTED", false, true, null, null);
 
         var result = _handler.Execute(request);
 
@@ -66,7 +66,7 @@ public sealed class HandleSlackMessageTests
     [Fact]
     public void Execute_WhenMessageInAppointedChannelIsNotMention_ReturnsNoReply_SLK_002()
     {
-        var request = new HandleSlackMessageRequest("m1", "u1", false, "C-APPOINTED", false, false, null);
+        var request = new HandleSlackMessageRequest("m1", "u1", false, "C-APPOINTED", false, false, null, null);
 
         var result = _handler.Execute(request);
 
@@ -76,7 +76,7 @@ public sealed class HandleSlackMessageTests
     [Fact]
     public void Execute_WhenPrivateMessage_ReturnsReplyNotInThread_SLK_001()
     {
-        var request = new HandleSlackMessageRequest("m1", "u1", false, "D-PRIVATE", true, false, null);
+        var request = new HandleSlackMessageRequest("m1", "u1", false, "D-PRIVATE", true, false, null, null);
 
         var result = _handler.Execute(request);
 
