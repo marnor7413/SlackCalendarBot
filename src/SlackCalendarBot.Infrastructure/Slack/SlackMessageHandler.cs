@@ -50,7 +50,7 @@ public sealed class SlackMessageHandler : IEventHandler<MessageEvent>
                 ThreadId: messageEvent.ThreadTs,
                 Text: messageEvent.Text);
 
-            var response = _useCase.Execute(request);
+            var response = await _useCase.ExecuteAsync(request, CancellationToken.None);
 
             if (response.ShouldReply)
             {

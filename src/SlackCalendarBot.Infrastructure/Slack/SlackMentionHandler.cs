@@ -37,7 +37,7 @@ public sealed class SlackMentionHandler : IEventHandler<AppMention>
                 ThreadId: appMention.ThreadTs,
                 Text: appMention.Text);
 
-            var response = _useCase.Execute(request);
+            var response = await _useCase.ExecuteAsync(request, CancellationToken.None);
 
             if (response.ShouldReply)
             {
