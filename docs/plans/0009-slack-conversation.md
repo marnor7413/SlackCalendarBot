@@ -48,7 +48,7 @@ Owner decisions (2026-12-30):
       registration/clients around it as needed).
     - Verification: tests for the new method + gate.
 
-- [ ] 3. Conversation answer composer (language and text)
+- [x] 3. Conversation answer composer (language and text)
     - Goal: a new Application feature and an Infrastructure LLM
       implementation, modeled on `AnnounceUpcomingEvents`: takes the
       structured event facts (calendar data only, LLM-007) plus the
@@ -107,8 +107,8 @@ role, new NuGet packages, new persisted data.
 
 ## Status
 
-- Last completed: phase 2 (Slack message-update support, `e8ca129`).
-- Next step: wait for owner approval, then start phase 3 (conversation
-  answer composer).
+- Last completed: phase 3 (conversation answer composer, `90a6783`).
+- Next step: wait for owner approval, then start phase 4 (answer members
+  in `HandleSlackMessage`).
 - Open questions: none — all scope questions answered by the owner on
   2026-12-30.
