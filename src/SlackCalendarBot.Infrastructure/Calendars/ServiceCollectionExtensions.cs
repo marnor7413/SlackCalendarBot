@@ -29,6 +29,7 @@ public static class ServiceCollectionExtensions
             .ValidateOnStart();
 
         services.AddSingleton<ICalendarClient, McpCalendarClient>();
+        services.AddSingleton<ICalendarConfiguration, CalendarConfiguration>();
         return services;
     }
 }
