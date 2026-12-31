@@ -55,13 +55,21 @@ How the LLM speaks, what it may calculate, and which tools it has.
 ### LLM-009: Stay within the bot's purpose
 - Status: Active
 - Added: 2026-12-30
-- Rule: For requests outside the bot's purpose, such as changing its tone, answering general questions like who is the president of the USA, searching the web, writing an application, or general math (LLM-008), the bot tells the member that it keeps the discussion within its purpose. It does so in the member's language (LLM-001) and tells what it can help with (SLK-008).
-- Why: The bot remains an assistant for the calendar events, and members should not expect it to do other work.
+- Rule: For requests outside the bot's purpose, such as changing its tone, answering general questions like who is the president of the USA, searching the web, writing an application, or general math (LLM-008), the bot sends the fixed, owner-approved purpose-keeping reply in the member's language (LLM-001), telling what it can help with (SLK-008). The LLM decides whether a question is out of purpose and which language; the code sends the fixed text:
+  - Swedish: Jag hjälper bara till med föreningens kalender. Fråga gärna om kommande händelser, till exempel: "Vilka händelser har vi närmaste 30 dagar?"
+  - English: I only help with the association's calendar. Ask me about upcoming events, for example: "What events do we have in the next 30 days?"
+- Why: The bot remains an assistant for the calendar events, and members should not expect it to do other work. A fixed text keeps the example of what the bot can do stable, and the reply is always the one the owner approved.
 
 ### LLM-010: Short and plain writing
 - Status: Active
 - Added: 2026-12-30
 - Rule: Regardless of the language, the bot writes short and plain, without technical terms, and requires no commands (SLK-007, SLK-008).
 - Why: Many members are not used to computers (formerly SLK-006).
+
+### LLM-011: Text the code sends is always Swedish
+- Status: Active
+- Added: 2026-12-31
+- Rule: Text the bot sends that did not come from the LLM is always Swedish — the template answer when the LLM is unavailable, times out, or its text fails validation, and the "Ett ögonblick, jag kollar..." note of SLK-009.
+- Why: The language decision belongs to the LLM (LLM-001); when no LLM text exists, the code must pick a language, and Swedish keeps that text readable for every member, as with all other code-written texts (ANN-013, LLM-003).
 
 ## Retired rules
