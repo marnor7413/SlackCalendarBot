@@ -218,8 +218,9 @@ SentReminders are in scope.)
 
 - Last completed: phase 4, all steps 4.1–close out (4.1 `bb3660e`,
   4.2 `e14ed68`, 4.3 `8a5de77`, 4.4 `d95295a`, close out `a58b9fc`).
-- Next step: phase 4.5 — purpose-keeping reply for creation/change/delete
-  requests (regression from the owner's live testing, 2026-12-31).
+- Phase 4.5: code, test and gate are green (commit `397c177`), checkbox
+  stays open until the owner re-runs the live Slack DM that previously
+  got the event list. After confirmation: tick it and start phase 4.6.
 - Queued behind 4.5: phase 4.6 (break the log sink's self-loop), then
   phase 4.7 (log level from appsettings, Settings table removed). Phase 5
   (SLK-009) starts only after, with the owner's go-ahead.
