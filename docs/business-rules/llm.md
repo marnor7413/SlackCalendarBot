@@ -75,7 +75,7 @@ How the LLM speaks, what it may calculate, and which tools it has.
 ### LLM-012: Creating, changing and deleting events is not possible yet
 - Status: Proposed
 - Added: 2026-12-31
-- Rule: Until the bot can create, change or delete calendar events, a request to do so is out of purpose and gets the fixed purpose-keeping reply of LLM-009 in the member's language.
-- Why: In the live test of 2026-12-31 the bot answered a creation request from the event list. Creation does not exist yet, so the member should get the stable, owner-approved reply instead, and the instructions must say so explicitly.
+- Rule: Until the bot can create, change or delete calendar events, a request to do so is out of purpose and gets the fixed purpose-keeping reply of LLM-009 in the member's language. The LLM must decide this like any other out-of-purpose question and answer with the exact OUT_OF_PURPOSE marker; the instructions name the create, change and delete case explicitly, with a concrete example, and list it as an OUT_OF_PURPOSE trigger case so the model cannot treat it as an event question.
+- Why: In the live test of 2026-12-31 the bot answered a creation request from the event list, twice. The first instruction stated that creating was not possible, but the OUT_OF_PURPOSE trigger only covered questions about something other than events; the model answered from the event list instead. Creation does not exist yet, so the member should get the stable, owner-approved reply, and the trigger must name the case explicitly.
 
 ## Retired rules

@@ -70,6 +70,9 @@ public sealed class LlmConversationAnswerComposerTests
 
         // Until the creation slice exists, a request to create, change or delete an event is out of purpose and gets the fixed purpose-keeping reply (LLM-012, LLM-009).
         Assert.Contains("Du kan inte skapa, ändra eller ta bort händelser", client.Instructions);
+        // The OUT_OF_PURPOSE trigger must explicitly name the create/change/delete case, with the concrete example that failed live, so the model cannot answer it from the event list (LLM-012).
+        Assert.Contains("eller om en begäran att skapa, ändra eller ta bort en händelse", client.Instructions);
+        Assert.Contains("Kan du skapa en ny händelse?", client.Instructions);
     }
 
     [Fact]

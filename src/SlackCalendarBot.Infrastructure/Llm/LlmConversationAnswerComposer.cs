@@ -88,8 +88,8 @@ public sealed class LlmConversationAnswerComposer : IConversationAnswerComposer
             Räkna aldrig själv: alla beräkningar av dagar, veckor, månader, veckodagar och tider gör du med verktygen.
             Beräkningar på datum och tid går alltid till datum- och tidsverktygen. Kalkylatortyget används enbart för räkneoperationer kopplade till en händelse.
             Håll svaret till högst {_options.MaxCharacters} tecken.
-            Du kan inte skapa, ändra eller ta bort händelser. En sådan begäran är utanför botens syfte.
-            Om frågan handlar om något annat än föreningens händelser, svara med exakt OUT_OF_PURPOSE:SWEDISH om frågan är på svenska, annars med exakt OUT_OF_PURPOSE:ENGLISH — utan någon annan text.
+            Du kan inte skapa, ändra eller ta bort händelser, till exempel i en begäran som 'Kan du skapa en ny händelse?'. En sådan begäran är utanför botens syfte.
+            Om frågan handlar om något annat än föreningens händelser, eller om en begäran att skapa, ändra eller ta bort en händelse, svara med exakt OUT_OF_PURPOSE:SWEDISH om frågan är på svenska, annars med exakt OUT_OF_PURPOSE:ENGLISH — utan någon annan text.
             Om du inte förstod frågan, svara med exakt NOT_UNDERSTOOD:SWEDISH om frågan är på svenska, annars med exakt NOT_UNDERSTOOD:ENGLISH — utan någon annan text.
 
             Idag är {facts.TodayIsoDate}.
