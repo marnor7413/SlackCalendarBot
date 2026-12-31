@@ -26,6 +26,14 @@ Owner decisions (2026-12-30):
 - Branch `feat/slack-conversation` from `origin/develop` (`9e9271d`).
 - No new NuGet packages; owner handles secrets outside the repository.
 
+Owner decisions (2026-12-31):
+- Phase 4 scope extended, owner-approved: a log table in the database
+  (only warnings and errors by default; the log level is owner-controlled
+  and changeable without a restart), and the event name stored on every
+  recorded sent reminder (ANN-014).
+- New rules activated by the owner: SLK-011, ANN-014, LOG-001 and LOG-002
+  (new Logging area file).
+
 ## Phases
 
 - [x] 1. Align the three Configuration packages
@@ -68,22 +76,46 @@ Owner decisions (2026-12-30):
       LLM-010 + gate.
 
 - [ ] 4. Answer members in `HandleSlackMessage`
-    - Goal: replace the "inte riktigt klar än" placeholder with a real
-      answer. Mention in the appointed channel or DM → classify the
-      question (upcoming-events list, point question about one event, or
-      not understood / out of purpose) → build the answer in code from
-      `ListUpcomingEvents` (today → 30 days) — for point questions the LLM
-      only names which event the member means and all relative date/time
-      math stays in code (LLM-007) → SLK-010 thread note on thread answers
-      → SLK-008 not-understood reply with a capability and an example →
-      LLM-009 purpose-keeping reply. Idempotency (SLK-004) and the
-      plain-language failure message (SLK-007) stay in place.
-    - Affected files:
-      `src/SlackCalendarBot.Application/Features/HandleSlackMessage/`;
-      infrastructure handler wiring as needed;
-      `tests/.../HandleSlackMessage/` tests.
-    - Verification: tests citing CAL-005, SLK-004, SLK-007, SLK-008,
-      SLK-010, LLM-001 and LLM-009 + gate.
+    - Scope extended 2026-12-31 by the owner: a log table in the database
+      (LOG-001/002), the event name on recorded sent reminders (ANN-014),
+      and the new business rules. Steps:
+    - 4.1 Business rules: SLK-011 in `slack.md`, ANN-014 in
+      `announcements.md`, LOG-001 and LOG-002 in a new `loggning.md` area
+      file, README index row. All Active, owner-approved.
+      Verification: rule format per `docs/business-rules/README.md`;
+      README index row points to the new file.
+    - 4.2 Event name on `SentReminder` (ANN-014): required `EventName` on
+      the domain entity, EF configuration, repository, the reminder /
+      `SentReminderDto` models carry it, and
+      `SendAnnouncements.SaveAsPending` writes `CalendarEvent.Summary`.
+      New migration; existing migrations untouched.
+      Verification: a test proving the name is stored, citing ANN-014 +
+      gate.
+    - 4.3 Log table in the database (LOG-001/002): a new entity and table
+      in the `scb` schema (when, level, category, message, optional
+      details) + new migration. A log sink that writes only entries the
+      log level allows (LOG-002, default: warning and error) and only for
+      the bot's own `SlackCalendarBot.*` categories — never the
+      SlackNet-internal logs, never member text (LOG-001). The log level
+      is read from a small settings table in the database, so the owner
+      can change it without a restart (LOG-002), falling back to warning
+      when the row is missing or invalid.
+      Verification: unit tests of the filter (our warning → stored, info
+      → skipped, Slack-internal warning → skipped) and of the level
+      fallback + gate.
+    - 4.4 Rewrite the `HandleSlackMessage` use case, async: fetch today
+      → 30 days via `ICalendarClient` + `ICalendarConfiguration`
+      (CAL-005), compose the answer with `IConversationAnswerComposer`
+      (LLM-001/009/011), DM → answer without thread note, channel →
+      answer + SLK-010 thread note, blank message → not-understood reply
+      (SLK-008), calendar cannot be read → SLK-011/SLK-007 Swedish reply
+      + logged warning, never throws. Both Slack handlers await the use
+      case.
+      Verification: tests citing CAL-005, SLK-004, SLK-007, SLK-008,
+      SLK-010, SLK-011, LLM-001, LLM-009 and LLM-011 + gate.
+    - 4.5 Close out: tick this checkbox, update `## Status`, report to
+      the owner (branch, commits, verified, not verified), stop for phase
+      5.
 
 - [ ] 5. SLK-009: 3-second notice and replacement
     - Goal: while an answer is in progress, if it is still not ready after
@@ -103,12 +135,13 @@ Owner decisions (2026-12-30):
       closed Status section.
 
 Out of scope (confirmed): event creation/change (CAL-012…018), the admin
-role, new NuGet packages, new persisted data.
+role, new NuGet packages. ("No new persisted data" was lifted on
+2026-12-31 by the owner: the log table and the event name on
+SentReminders are in scope.)
 
 ## Status
 
 - Last completed: phase 3 (conversation answer composer, `90a6783`).
-- Next step: wait for owner approval, then start phase 4 (answer members
-  in `HandleSlackMessage`).
-- Open questions: none — all scope questions answered by the owner on
-  2026-12-30.
+- Next step: phase 4, step 4.1 (business rules) — scope approved by the
+  owner on 2026-12-31.
+- Open questions: none.

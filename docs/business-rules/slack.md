@@ -58,6 +58,12 @@ Rules for interaction with members in Slack.
 - Rule: Answers in a channel thread end with a short note that the member must mention the bot again, or write to it privately, to ask more.
 - Why: The bot does not see messages that do not mention it.
 
+### SLK-011: When the calendar cannot be read
+- Status: Active
+- Added: 2026-12-31
+- Rule: If the calendar cannot be read when a member asks about events, the bot answers with a short plain message (SLK-007) asking the member to try again in a little while, and records the failure in the log (LOG-001). It never shows technical error messages.
+- Why: The member must not think something is wrong on their side, and the owner must be able to see that a problem happened.
+
 ## Retired rules
 
 ### SLK-006: Plain language
