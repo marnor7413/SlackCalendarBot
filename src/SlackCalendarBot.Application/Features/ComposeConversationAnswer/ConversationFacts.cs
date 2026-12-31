@@ -25,7 +25,7 @@ public sealed record ConversationFacts
     /// </summary>
     public required IReadOnlyList<ConversationEventFacts> Events { get; init; }
 
-    public static ConversationFacts Create(string memberMessage, DateOnly today, IReadOnlyList<CalendarEvent> events)
+    public static ConversationFacts Create(string? memberMessage, DateOnly today, IReadOnlyList<CalendarEvent> events)
     {
         if (string.IsNullOrWhiteSpace(memberMessage))
         {
