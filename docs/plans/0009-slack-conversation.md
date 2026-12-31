@@ -75,7 +75,7 @@ Owner decisions (2026-12-31):
     - Verification: composer tests citing LLM-001, LLM-007, LLM-009 and
       LLM-010 + gate.
 
-- [ ] 4. Answer members in `HandleSlackMessage`
+- [x] 4. Answer members in `HandleSlackMessage`
     - Scope extended 2026-12-31 by the owner: a log table in the database
       (LOG-001/002), the event name on recorded sent reminders (ANN-014),
       and the new business rules. Steps:
@@ -141,7 +141,8 @@ SentReminders are in scope.)
 
 ## Status
 
-- Last completed: phase 3 (conversation answer composer, `90a6783`).
-- Next step: phase 4, step 4.1 (business rules) — scope approved by the
-  owner on 2026-12-31.
+- Last completed: phase 4, all steps 4.1–4.5 (4.1 `bb3660e`, 4.2 `e14ed68`,
+  4.3 `8a5de77`, 4.4 `d95295a`; 4.5 is this tick).
+- Next step: phase 5 (SLK-009: 3-second notice and replacement) — waiting
+  for the owner's go-ahead.
 - Open questions: none.
