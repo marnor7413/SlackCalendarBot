@@ -88,6 +88,7 @@ public sealed class LlmConversationAnswerComposer : IConversationAnswerComposer
             Beräkningar på datum och tid går alltid till datum- och tidsverktygen. Kalkylatortyget används enbart för räkneoperationer kopplade till en händelse.
             Håll svaret till högst {_options.MaxCharacters} tecken.
             Om frågan handlar om något annat än föreningens händelser, svara med exakt OUT_OF_PURPOSE:SWEDISH om frågan är på svenska, annars med exakt OUT_OF_PURPOSE:ENGLISH — utan någon annan text.
+            Om du inte förstod frågan, svara med exakt NOT_UNDERSTOOD:SWEDISH om frågan är på svenska, annars med exakt NOT_UNDERSTOOD:ENGLISH — utan någon annan text.
 
             Idag är {facts.TodayIsoDate}.
             {EventLines(facts)}
@@ -138,6 +139,12 @@ public sealed class LlmConversationAnswerComposer : IConversationAnswerComposer
         if (PurposeKeepingReply.TextForMarker(text) is { } purposeText)
         {
             return purposeText;
+        }
+
+        // A not-understood marker selects the fixed reply with what it can help with and an example (SLK-008).
+        if (NotUnderstoodReply.TextForMarker(text) is { } notUnderstoodText)
+        {
+            return notUnderstoodText;
         }
 
         if (text is { Length: > 0 } acceptableText &&

@@ -60,6 +60,28 @@ public sealed class LlmConversationAnswerComposerTests
     }
 
     [Fact]
+    public async Task ComposeAsync_WhenTextIsNotUnderstoodSwedishMarker_SendsFixedSwedishReply_Slk008()
+    {
+        var facts = Facts();
+        var composer = Composer(new FakeChatClient(NotUnderstoodReply.SwedishMarker));
+
+        var text = await composer.ComposeAsync(facts, CancellationToken.None);
+
+        Assert.Equal(NotUnderstoodReply.Swedish, text);
+    }
+
+    [Fact]
+    public async Task ComposeAsync_WhenTextIsNotUnderstoodEnglishMarker_SendsFixedEnglishReply_Slk008()
+    {
+        var facts = Facts();
+        var composer = Composer(new FakeChatClient(NotUnderstoodReply.EnglishMarker));
+
+        var text = await composer.ComposeAsync(facts, CancellationToken.None);
+
+        Assert.Equal(NotUnderstoodReply.English, text);
+    }
+
+    [Fact]
     public async Task ComposeAsync_WhenTextIsEmpty_SendsTemplateInstead_Llm011()
     {
         var facts = Facts();
