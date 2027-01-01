@@ -10,6 +10,7 @@ The business rules are the source of truth for **what** the system must do and *
 | Slack | [slack.md](slack.md) | Interaction with members in Slack |
 | Announcements | [announcements.md](announcements.md) | Announcing upcoming events in Slack |
 | LLM | [llm.md](llm.md) | The LLM's language, calculations and tools |
+| Logging | [loggning.md](loggning.md) | What gets recorded when the bot runs |
 
 ## Rule format
 

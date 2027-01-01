@@ -83,4 +83,10 @@ Announcing upcoming calendar events in Slack.
 - Rule: The bot has the LLM word the reminder in Swedish, using only the stored facts of the event. The reminder is always sent: if the LLM has not answered within the configured time, or the text is missing or wrong facts, or is longer than the configured maximum, the bot sends the standard template instead. The time limit and the maximum length are settings, never fixed in code.
 - Why: Members get a reminder even when the LLM is slow or wrong, and the facts stay exact (ANN-006).
 
+### ANN-014: Event name on recorded sent reminders
+- Status: Active
+- Added: 2026-12-31
+- Rule: Every recorded sent reminder stores the name (title) of the event together with it.
+- Why: The owner must be able to see what the reminder was about without matching event IDs against the calendar.
+
 ## Retired rules

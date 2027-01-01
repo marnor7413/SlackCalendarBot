@@ -3,6 +3,7 @@ using SlackNet;
 using SlackNet.Events;
 using SlackCalendarBot.Application.Abstractions;
 using SlackCalendarBot.Application.Features.HandleSlackMessage;
+using SlackCalendarBot.Application.Messages;
 
 namespace SlackCalendarBot.Infrastructure.Slack;
 
@@ -47,16 +48,25 @@ public sealed class SlackMessageHandler : IEventHandler<MessageEvent>
                 ChannelId: messageEvent.Channel,
                 IsPrivateMessage: true,
                 IsMention: false,
-                ThreadId: messageEvent.ThreadTs);
+                ThreadId: messageEvent.ThreadTs,
+                Text: messageEvent.Text);
 
-            var response = _useCase.Execute(request);
+            var response = await _useCase.ExecuteAsync(request, CancellationToken.None);
 
-            if (response.ShouldReply)
+            // SLK-004: the use case may already have put the answer into Slack (SLK-009 slow path),
+            // in which case sending it again would be a duplicate
+            if (response.ShouldReply && !response.HandlerMustNotSend)
             {
                 _logger.LogInformation("SlackMessageHandler: Decided to reply to message in {Channel}", messageEvent.Channel);
+                // The reply is always composed text (SLK-004) and, being LLM output, renders as Markdown (LLM-014)
+                var text = response.Text!;
                 await _slackClient.SendMessageAsync(
                     messageEvent.Channel,
-                    response.Text!);
+                    new SlackMessagePart
+                    {
+                        Text = text,
+                        Segments = [new SlackMessageSegment { Kind = SlackMessageSegmentKind.Markdown, Content = text }]
+                    });
             }
             else
             {

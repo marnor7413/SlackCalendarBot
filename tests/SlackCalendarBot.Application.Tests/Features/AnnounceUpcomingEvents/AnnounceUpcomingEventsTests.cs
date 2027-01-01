@@ -119,7 +119,7 @@ public class AnnounceUpcomingEventsTests
 
         var history = new List<SentReminderDto>
         {
-            new("e1", "2027-04-08 10:00", ReminderType.DayBefore, now.AddHours(-1))
+            new("e1", "Event", "2027-04-08 10:00", ReminderType.DayBefore, now.AddHours(-1))
         };
 
         var request = new AnnounceUpcomingEventsRequest(new[] { @event }, now, history);
@@ -270,7 +270,7 @@ public class AnnounceUpcomingEventsTests
 
         var history = new List<SentReminderDto>
         {
-            new("e1", "2027-04-15", ReminderType.RegistrationSevenDays, now.AddMinutes(-1))
+            new("e1", "Event", "2027-04-15", ReminderType.RegistrationSevenDays, now.AddMinutes(-1))
         };
 
         var result = Execute(now, @event, history);
@@ -286,7 +286,7 @@ public class AnnounceUpcomingEventsTests
 
         var history = new List<SentReminderDto>
         {
-            new("e1", "2027-04-15", ReminderType.RegistrationSevenDays, now.AddDays(-7))
+            new("e1", "Event", "2027-04-15", ReminderType.RegistrationSevenDays, now.AddDays(-7))
         };
 
         var result = Execute(now, @event, history);
@@ -303,8 +303,8 @@ public class AnnounceUpcomingEventsTests
 
         var history = new List<SentReminderDto>
         {
-            new("e1", "2027-04-15", ReminderType.RegistrationSevenDays, now.AddDays(-7)),
-            new("e1", "2027-04-15", ReminderType.RegistrationDeadline, now.AddMinutes(-1))
+            new("e1", "Event", "2027-04-15", ReminderType.RegistrationSevenDays, now.AddDays(-7)),
+            new("e1", "Event", "2027-04-15", ReminderType.RegistrationDeadline, now.AddMinutes(-1))
         };
 
         var result = Execute(now, @event, history);
@@ -320,7 +320,7 @@ public class AnnounceUpcomingEventsTests
 
         var history = new List<SentReminderDto>
         {
-            new("e1", "2027-04-12", ReminderType.RegistrationSevenDays, now.AddDays(-3))
+            new("e1", "Event", "2027-04-12", ReminderType.RegistrationSevenDays, now.AddDays(-3))
         };
 
         var result = Execute(now, @event, history);
@@ -338,8 +338,8 @@ public class AnnounceUpcomingEventsTests
 
         var history = new List<SentReminderDto>
         {
-            new("e1", "2027-04-15", ReminderType.RegistrationSevenDays, now.AddDays(-8)),
-            new("e1", "2027-04-15", ReminderType.RegistrationDeadline, now.AddHours(-1))
+            new("e1", "Event", "2027-04-15", ReminderType.RegistrationSevenDays, now.AddDays(-8)),
+            new("e1", "Event", "2027-04-15", ReminderType.RegistrationDeadline, now.AddHours(-1))
         };
 
         var result = Execute(now, @event, history);
@@ -355,8 +355,8 @@ public class AnnounceUpcomingEventsTests
 
         var history = new List<SentReminderDto>
         {
-            new("e1", "2027-04-22", ReminderType.RegistrationSevenDays, now.AddDays(-7)),
-            new("e1", "2027-04-22", ReminderType.RegistrationDeadline, now.AddDays(-14))
+            new("e1", "Event", "2027-04-22", ReminderType.RegistrationSevenDays, now.AddDays(-7)),
+            new("e1", "Event", "2027-04-22", ReminderType.RegistrationDeadline, now.AddDays(-14))
         };
 
         var result = Execute(now, @event, history);

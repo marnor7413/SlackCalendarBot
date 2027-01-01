@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SlackCalendarBot.Domain.Announcements;
+using SlackCalendarBot.Domain.Logging;
 
 namespace SlackCalendarBot.Infrastructure.Persistence;
 
@@ -11,6 +12,7 @@ public class AnnouncementDbContext : DbContext
     }
 
     public DbSet<SentReminder> SentReminders => Set<SentReminder>();
+    public DbSet<LogEntry> LogEntries => Set<LogEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

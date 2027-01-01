@@ -55,13 +55,33 @@ How the LLM speaks, what it may calculate, and which tools it has.
 ### LLM-009: Stay within the bot's purpose
 - Status: Active
 - Added: 2026-12-30
-- Rule: For requests outside the bot's purpose, such as changing its tone, answering general questions like who is the president of the USA, searching the web, writing an application, or general math (LLM-008), the bot tells the member that it keeps the discussion within its purpose. It does so in the member's language (LLM-001) and tells what it can help with (SLK-008).
-- Why: The bot remains an assistant for the calendar events, and members should not expect it to do other work.
+- Rule: For requests outside the bot's purpose, such as changing its tone, answering general questions like who is the president of the USA, searching the web, writing an application, or general math (LLM-008), the bot sends the fixed, owner-approved purpose-keeping reply in the member's language (LLM-001), telling what it can help with (SLK-008). The LLM decides whether a question is out of purpose and which language; the code sends the fixed text:
+  - Swedish: Jag hjälper bara till med föreningens kalender. Fråga gärna om kommande händelser, till exempel: "Vilka händelser har vi närmaste 30 dagar?"
+  - English: I only help with the association's calendar. Ask me about upcoming events, for example: "What events do we have in the next 30 days?"
+- Why: The bot remains an assistant for the calendar events, and members should not expect it to do other work. A fixed text keeps the example of what the bot can do stable, and the reply is always the one the owner approved.
 
 ### LLM-010: Short and plain writing
 - Status: Active
 - Added: 2026-12-30
 - Rule: Regardless of the language, the bot writes short and plain, without technical terms, and requires no commands (SLK-007, SLK-008).
 - Why: Many members are not used to computers (formerly SLK-006).
+
+### LLM-011: Text the code sends is always Swedish
+- Status: Active
+- Added: 2026-12-31
+- Rule: Text the bot sends that did not come from the LLM is always Swedish — the template answer when the LLM is unavailable, times out, or its text fails validation, and the "Ett ögonblick, jag kollar..." note of SLK-009.
+- Why: The language decision belongs to the LLM (LLM-001); when no LLM text exists, the code must pick a language, and Swedish keeps that text readable for every member, as with all other code-written texts (ANN-013, LLM-003).
+
+### LLM-013: Detail questions are answered directly
+- Status: Active
+- Added: 2027-01-01
+- Rule: When the member asks about a detail of an event, such as its description, the bot answers that question directly in the member's language (LLM-001) instead of repeating the event list: it names the event, gives the stored detail when the event has one (LLM-002, LLM-007), and says plainly that it has none for events without that detail.
+- Why: In the live test of 2026-12-31 the bot answered "har någon av dem en beskrivning?" with the same bare event list, and the owner asked for a freer, direct answer; the descriptions were also missing from the facts, leaving the LLM (LLM-007) no material to answer from.
+
+### LLM-014: Event lists are written one event per line
+- Status: Active
+- Added: 2027-01-01
+- Rule: When the bot lists events from the calendar, each listed event goes on its own line — one event per line — in the Swedish and the English answer alike. A short lead-in such as "Upcoming events:" is fine; the events themselves are never run on a single line separated by semicolons or commas.
+- Why: In the live test of 2027-01-01 the upcoming-events list rendered as a proper list in Swedish but as a semicolon one-liner in English. Both answers were LLM-written (the send path keeps line breaks; the code template is Swedish only, LLM-011), and the instructions said nothing about layout, so the model could run the list onto one line. One event per line keeps the list readable in every language.
 
 ## Retired rules

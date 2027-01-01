@@ -4,6 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using System.ClientModel;
 using SlackCalendarBot.Application.Features.AnnounceUpcomingEvents;
+using SlackCalendarBot.Application.Features.ComposeConversationAnswer;
+using SlackCalendarBot.Infrastructure.Calendars;
 using SlackCalendarBot.Infrastructure.Configuration;
 using SlackCalendarBot.Infrastructure.Configuration.Validation;
 using SlackCalendarBot.Infrastructure.Llm;
@@ -34,6 +36,12 @@ public static class LlmInfrastructureExtensions
         });
 
         services.AddSingleton<IReminderTextComposer, LlmReminderTextComposer>();
+        services.AddSingleton(provider =>
+        {
+            var calendarOptions = provider.GetRequiredService<IOptions<CalendarOptions>>().Value;
+            return new DateMathTool(TimeZoneInfo.FindSystemTimeZoneById(calendarOptions.TimeZone));
+        });
+        services.AddSingleton<IConversationAnswerComposer, LlmConversationAnswerComposer>();
 
         return services;
     }

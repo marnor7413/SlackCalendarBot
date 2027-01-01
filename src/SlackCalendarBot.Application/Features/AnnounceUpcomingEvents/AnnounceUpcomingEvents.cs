@@ -73,7 +73,7 @@ public sealed class AnnounceUpcomingEventsService
         // ANN-009: skipped if already announced less than two hours earlier
         if (HasBeenAnnouncedRecently(@event.Id, startText, localNow, history)) return false;
 
-        reminder = new Reminder(@event.Id, startText, ReminderType.OneHour, "Om en stund");
+        reminder = new Reminder(@event.Id, @event.Summary, startText, ReminderType.OneHour, "Om en stund");
         return true;
     }
 
@@ -92,7 +92,7 @@ public sealed class AnnounceUpcomingEventsService
         {
             if (!IsAlreadySent(@event.Id, startText, ReminderType.SevenDays, history))
             {
-                reminder = new Reminder(@event.Id, startText, ReminderType.SevenDays, msg7);
+                reminder = new Reminder(@event.Id, @event.Summary, startText, ReminderType.SevenDays, msg7);
                 return true;
             }
         }
@@ -102,7 +102,7 @@ public sealed class AnnounceUpcomingEventsService
         {
             if (!IsAlreadySent(@event.Id, startText, ReminderType.DayBefore, history))
             {
-                reminder = new Reminder(@event.Id, startText, ReminderType.DayBefore, msg1);
+                reminder = new Reminder(@event.Id, @event.Summary, startText, ReminderType.DayBefore, msg1);
                 return true;
             }
         }
@@ -135,7 +135,7 @@ public sealed class AnnounceUpcomingEventsService
 
                 if (createdLocal < today9am)
                 {
-                    reminder = new Reminder(@event.Id, startText, ReminderType.Late, $"Om {daysUntil} dagar");
+                    reminder = new Reminder(@event.Id, @event.Summary, startText, ReminderType.Late, $"Om {daysUntil} dagar");
                     return true;
                 }
             }
@@ -145,7 +145,7 @@ public sealed class AnnounceUpcomingEventsService
         {
             if (localNow.Hour >= 9 || (@event.Start.Time != null && startLocal <= new DateTimeOffset(localNow.Year, localNow.Month, localNow.Day, 9, 0, 0, localNow.Offset)))
             {
-                reminder = new Reminder(@event.Id, startText, ReminderType.Late, "I dag");
+                reminder = new Reminder(@event.Id, @event.Summary, startText, ReminderType.Late, "I dag");
                 return true;
             }
         }
@@ -168,13 +168,13 @@ public sealed class AnnounceUpcomingEventsService
 
         if (IsRegistrationDue(localNow, deadline.AddDays(-7)) && !IsAlreadySent(@event.Id, deadlineText, ReminderType.RegistrationSevenDays, history))
         {
-            reminder = new Reminder(@event.Id, deadlineText, ReminderType.RegistrationSevenDays, "Anmälan senast om sju dagar");
+            reminder = new Reminder(@event.Id, @event.Summary, deadlineText, ReminderType.RegistrationSevenDays, "Anmälan senast om sju dagar");
             return true;
         }
 
         if (IsRegistrationDue(localNow, deadline) && !IsAlreadySent(@event.Id, deadlineText, ReminderType.RegistrationDeadline, history))
         {
-            reminder = new Reminder(@event.Id, deadlineText, ReminderType.RegistrationDeadline, "Anmälan senast i dag");
+            reminder = new Reminder(@event.Id, @event.Summary, deadlineText, ReminderType.RegistrationDeadline, "Anmälan senast i dag");
             return true;
         }
 

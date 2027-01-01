@@ -7,4 +7,5 @@ public sealed record HandleSlackMessageRequest(
     string ChannelId,
     bool IsPrivateMessage,
     bool IsMention,
-    string? ThreadId);
+    string? ThreadId,
+    string? Text);
