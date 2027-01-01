@@ -78,4 +78,10 @@ How the LLM speaks, what it may calculate, and which tools it has.
 - Rule: When the member asks about a detail of an event, such as its description, the bot answers that question directly in the member's language (LLM-001) instead of repeating the event list: it names the event, gives the stored detail when the event has one (LLM-002, LLM-007), and says plainly that it has none for events without that detail.
 - Why: In the live test of 2026-12-31 the bot answered "har någon av dem en beskrivning?" with the same bare event list, and the owner asked for a freer, direct answer; the descriptions were also missing from the facts, leaving the LLM (LLM-007) no material to answer from.
 
+### LLM-014: Event lists are written one event per line
+- Status: Proposed
+- Added: 2027-01-01
+- Rule: When the bot lists events from the calendar, each listed event goes on its own line — one event per line — in the Swedish and the English answer alike. A short lead-in such as "Upcoming events:" is fine; the events themselves are never run on a single line separated by semicolons or commas.
+- Why: In the live test of 2027-01-01 the upcoming-events list rendered as a proper list in Swedish but as a semicolon one-liner in English. Both answers were LLM-written (the send path keeps line breaks; the code template is Swedish only, LLM-011), and the instructions said nothing about layout, so the model could run the list onto one line. One event per line keeps the list readable in every language.
+
 ## Retired rules

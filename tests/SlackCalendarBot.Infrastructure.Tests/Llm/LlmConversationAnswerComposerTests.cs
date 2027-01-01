@@ -100,6 +100,21 @@ public sealed class LlmConversationAnswerComposerTests
     }
 
     [Fact]
+    public async Task ComposeAsync_InstructionsListEventsOnePerLine_Llm014()
+    {
+        var facts = Facts();
+        var client = new FakeChatClient(ValidText);
+        var composer = Composer(client);
+
+        _ = await composer.ComposeAsync(facts, CancellationToken.None);
+
+        // Live test 2027-01-01: the upcoming-events answer was a list in Swedish but a semicolon one-liner in English.
+        // Both were LLM-written text (the send path keeps line breaks, the code template is Swedish only), and the
+        // instructions said nothing about layout, so the model ran the list onto one line (LLM-014).
+        Assert.Contains("en händelse per rad", client.Instructions);
+    }
+
+    [Fact]
     public async Task ComposeAsync_WhenTextIsNotUnderstoodSwedishMarker_SendsFixedSwedishReply_Slk008()
     {
         var facts = Facts();
