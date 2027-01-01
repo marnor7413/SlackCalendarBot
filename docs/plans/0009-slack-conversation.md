@@ -52,6 +52,22 @@ Owner decisions (2026-12-31, after live testing of phase 4):
   migration (new LOG-004, Proposed, replacing the mechanism of LOG-002,
   which the owner can retire).
 
+Owner decisions (2027-01-01, after live testing of phase 4.5):
+- LLM-012 (fixed purpose-keeping reply for create/change/delete
+  requests) is unnecessary — the creation slice is coming soon.
+  Remove the rule from `llm.md` by hard delete (no Retired entry)
+  together with the instruction line, the OUT_OF_PURPOSE trigger
+  clause and the test. The general LLM-009 purpose-keeping reply
+  stays. Until the creation slice exists, such requests simply
+  get the normal event-based answer.
+- The upcoming-events answer rendered as a proper list in Swedish but
+  as a semicolon-separated one-liner in English. Both are
+  LLM-written text (the send path keeps line breaks; the code
+  template is Swedish only), and the instructions say nothing about
+  layout, so the model was free to run it on one line. Approved fix:
+  an instruction line listing the events one per line (new LLM-014,
+  Proposed) — instruction over code guard, per the 4.5 precedent.
+
 ## Phases
 
 - [x] 1. Align the three Configuration packages
@@ -137,38 +153,47 @@ Owner decisions (2026-12-31, after live testing of phase 4):
 
 Phases added 2026-12-31 from live testing of phase 4, owner-approved:
 
-- [ ] 4.5 Purpose-keeping reply for creation/change/delete requests, and
-      direct answers to event detail questions
-    - Goal: until the creation slice is built, a request in Slack to
-      create, change or delete an event is out of purpose and gets the
-      fixed purpose-keeping reply (LLM-009). Cause: the LLM instructions
-      never say creating, changing or deleting is not possible, so the
-      model answered from the event list. Fix: one instruction line
-      stating it, plus LLM-012 as Proposed in `llm.md` (owner activates).
-      Also, from the same live test: a detail question such as "har någon
-      av dem en beskrivning?" got the same bare event list; the owner
-      asked for a freer, direct answer. Cause: `ConversationEventFacts`
-      dropped `CalendarEvent.Description`, so the facts — the LLM's only
+- [ ] 4.5 Direct answers to event detail questions, and event lists one
+      per line
+    - First half, shipped then removed (owner decision 2027-01-01):
+      the purpose-keeping reply for create/change/delete requests,
+      shipped 2026-12-31 as `bdd850c` (instruction line + explicit
+      OUT_OF_PURPOSE trigger + LLM-012 in `llm.md`). The creation
+      slice is coming soon, so the owner removed LLM-012 by hard
+      delete from `llm.md`, together with the instruction line, the
+      trigger clause and the test. The general LLM-009
+      purpose-keeping reply stays.
+    - Second half, the direct answers, still in scope: a detail
+      question such as "har någon av dem en beskrivning?" got the same
+      bare event list; the owner asked for a freer, direct answer.
+      Cause: `ConversationEventFacts` dropped
+      `CalendarEvent.Description`, so the facts — the LLM's only
       material (LLM-007) — had no descriptions at all. Fix: carry the
       description in the facts and the two display paths (LLM material
       and the Swedish template fallback), add one instruction line
-      telling the model to answer a detail question directly, naming the
-      event, saying when it has no description; LLM-013 as Proposed in
-      `llm.md` (owner activates). The validator stays unchanged: with
-      events in the facts an answer must still name a real event, which
-      the instruction now steers the model to do.
+      telling the model to answer a detail question directly, naming
+      the event, saying when it has no description; LLM-013 as
+      Proposed in `llm.md` (owner activates). The validator stays
+      unchanged: with events in the facts an answer must still name a
+      real event, which the instruction now steers the model to do.
+    - Third half, added 2027-01-01 from the live test: the upcoming-events
+      answer was a proper list in Swedish but a semicolon one-liner in
+      English — the model wrote both, and the instructions say nothing
+      about layout. Fix: one instruction line listing the events one
+      per line; LLM-014 as Proposed in `llm.md` (owner activates).
     - Affected files: `Instructions()`, `EventLine()` in
       `src/SlackCalendarBot.Infrastructure/Llm/LlmConversationAnswerComposer.cs`;
       `ConversationFacts.cs` (Description on the record + mapping in
       `Create`); `ConversationTemplateBuilder.cs` (`EventTail` carries the
       description); `LlmConversationAnswerComposerTests.cs`,
       `ConversationFactsTests.cs`, `ConversationTemplateBuilderTests.cs`;
-      LLM-012 and LLM-013 in `docs/business-rules/llm.md`.
+      LLM-013 and LLM-014 in `docs/business-rules/llm.md`.
     - Verification: red then green for each rule — facts map the
       description (Application.Tests), the template lists it, and the
-      LLM instructions carry the description and name the direct-answer
-      case (Infrastructure.Tests); gate green; the owner re-runs the
-      live Slack DM for the creation request and the description question.
+      LLM instructions carry the description, the direct-answer case and
+      the one-event-per-line case (Infrastructure.Tests); gate green; the
+      owner re-runs the live Slack DM for the description question and
+      the upcoming-events list in Swedish and English.
 
 - [ ] 4.6 Break the log sink's self-loop
     - Goal: the sink's own "Dropped N log line(s) (LOG-002)" console line
@@ -238,16 +263,19 @@ SentReminders are in scope.)
   4.2 `e14ed68`, 4.3 `8a5de77`, 4.4 `d95295a`, close out `a58b9fc`).
 - Phase 4.5: first attempt (`397c177`, one capability line) failed live;
   the owner chose "strengthen instruction" over a code guard. Rework
-  `bdd850c`: the OUT_OF_PURPOSE trigger now names the create/change/
-  delete case explicitly, with the concrete example that failed; test
-  red first, then green; gate green. The same live test also failed the
-  detail question ("har någon av dem en beskrivning?" got the bare event
-  list): `Description` is now on the facts, the template and the LLM
-  material, plus a direct-answer instruction (LLM-013 Proposed), commits
-  `b749d22` onward; all new tests red-then-green; gate green. Checkbox
-  stays open until the owner re-runs the live Slack DM (creation request
-  and description question). After confirmation: tick it and start
-  phase 4.6.
+  `bdd850c` shipped the create/change/delete purpose-keeping reply,
+  but the owner removed it on 2027-01-01 (the creation slice is
+  coming): LLM-012 hard-deleted from `llm.md`, instruction line and
+  OUT_OF_PURPOSE trigger clause gone; the general LLM-009 reply
+  stays. The detail-question half is done: `Description` is now on
+  the facts, the template and the LLM material, plus a direct-answer
+  instruction (LLM-013 Proposed), commits `b749d22` onward; all new
+  tests red-then-green; gate green. The one-liner event list (English
+  one-liner vs Swedish bullets) gets the one-event-per-line
+  instruction line (LLM-014 Proposed). Checkbox stays open until the
+  owner re-runs the live Slack DM (description question; upcoming-
+  events list in Swedish and English). After confirmation: tick it
+  and start phase 4.6.
 - Queued behind 4.5: phase 4.6 (break the log sink's self-loop), then
   phase 4.7 (log level from appsettings, Settings table removed). Phase 5
   (SLK-009) starts only after, with the owner's go-ahead.

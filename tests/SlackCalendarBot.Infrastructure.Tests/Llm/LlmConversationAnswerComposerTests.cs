@@ -60,7 +60,7 @@ public sealed class LlmConversationAnswerComposerTests
     }
 
     [Fact]
-    public async Task ComposeAsync_InstructionsStateCreatingChangingAndDeletingIsNotPossible_Llm012()
+    public async Task ComposeAsync_InstructionsKeepGeneralOutOfPurposeTrigger_Llm009()
     {
         var facts = Facts();
         var client = new FakeChatClient(ValidText);
@@ -68,11 +68,11 @@ public sealed class LlmConversationAnswerComposerTests
 
         _ = await composer.ComposeAsync(facts, CancellationToken.None);
 
-        // Until the creation slice exists, a request to create, change or delete an event is out of purpose and gets the fixed purpose-keeping reply (LLM-012, LLM-009).
-        Assert.Contains("Du kan inte skapa, ändra eller ta bort händelser", client.Instructions);
-        // The OUT_OF_PURPOSE trigger must explicitly name the create/change/delete case, with the concrete example that failed live, so the model cannot answer it from the event list (LLM-012).
-        Assert.Contains("eller om en begäran att skapa, ändra eller ta bort en händelse", client.Instructions);
-        Assert.Contains("Kan du skapa en ny händelse?", client.Instructions);
+        // An out-of-purpose question gets the fixed reply selected by its marker (LLM-009),
+        // so the instructions must keep the general trigger for questions about something other than the events.
+        Assert.Contains("Om frågan handlar om något annat än föreningens händelser", client.Instructions);
+        Assert.Contains("OUT_OF_PURPOSE:SWEDISH", client.Instructions);
+        Assert.Contains("OUT_OF_PURPOSE:ENGLISH", client.Instructions);
     }
 
     [Fact]
