@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace SlackCalendarBot.Infrastructure.Logging;
 
@@ -20,7 +21,17 @@ public sealed class LogSinkProvider : ILoggerProvider
     }
 
     public ILogger CreateLogger(string categoryName)
-        => new SinkLogger(categoryName, _timeProvider, _buffer);
+    {
+        // LOG-001: never store logs from another component (SlackNet, the framework...).
+        // LOG-003: never store the sink's own diagnostics either, or they re-enter the same
+        // buffer and a dropped-line diagnostic re-triggers itself forever.
+        if (!LogLineFilter.IsOwnedCategory(categoryName) || LogLineFilter.IsSinkCategory(categoryName))
+        {
+            return NullLogger.Instance;
+        }
+
+        return new SinkLogger(categoryName, _timeProvider, _buffer);
+    }
 
     public void Dispose()
     {
@@ -56,14 +67,8 @@ public sealed class LogSinkProvider : ILoggerProvider
             Exception? exception,
             Func<TState, Exception?, string>? formatter)
         {
-            // LOG-001: never store logs from another component (Slack net, the framework...).
-            // LOG-003: never store the sink's own diagnostics either, or they re-enter the same
-            // buffer and a dropped-line diagnostic re-triggers itself forever.
-            if (!LogLineFilter.IsOwnedCategory(_categoryName) || LogLineFilter.IsSinkCategory(_categoryName))
-            {
-                return;
-            }
-
+            // LOG-001 and LOG-003 are enforced in CreateLogger: a SinkLogger is only created for
+            // owned categories that are not the sink itself.
             var message = formatter is not null
                 ? formatter(state, exception)
                 : state?.ToString() ?? string.Empty;
