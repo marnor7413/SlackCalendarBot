@@ -252,7 +252,7 @@ safe trim boundary, and that no support for SLK-013's exception clause is
 built yet. No visible content is ever shortened: no 3,000 visible limit and
 no description limit for the LLM; only a message's `text` may be trimmed.
 
-- [ ] 5.5.1 Message model and pure formatter (Application)
+- [x] 5.5.1 Message model and pure formatter (Application)
     - Goal: send Slack blocks, not plain text, so an LLM answer renders as
       Markdown (events stay one per line, LLM-014) while reminders stay
       plain. A new `Messages` slice in Application with `SlackMessagePart`
@@ -355,8 +355,10 @@ SentReminders are in scope.)
 
 ## Status
 
-- Last completed: phase 5 (SLK-009, 3-second notice and replacement):
-  see the phase 5 entry below. Before that: phase 4.7 (log level from
+- Last completed: 5.5.1 (message model and pure formatter in
+  Application, SLK-010/012/013): `ab3ded4`, see the 5.5.1 entry below.
+  Before that: phase 5 (SLK-009, 3-second notice and replacement): see
+  the phase 5 entry below. Before that: phase 4.7 (log level from
   appsettings): `7ae43d4` (level from the `LogSink` section), `56d4bc3`
   (settings table out of the model), `5e57b1e` (migration dropping
   `scb.Settings`), `9ec8591` (README and appsettings), `bbfe0f4`
@@ -429,6 +431,18 @@ SentReminders are in scope.)
   SLK-013): approved 2027-01-01. Blocks instead of plain text, no visible
   shortening (only a message's `text` may be trimmed to 4,000). Four
   phases, 5.5.1–5.5.4, each ending in the gate, a ticked checkbox, commit
-  and push; none started yet.
-- Next up: phase 5.5.1 (message model and pure formatter), approved.
+  and push.
+- Phase 5.5.1: 2027-01-01, `ab3ded4`. New `Messages` slice in
+  Application: `SlackMessagePart` (Text + segments),
+  `SlackMessageSegment` (Markdown or PlainText) and the pure
+  `SlackMessageFormatter` — `BuildAnswer` splits over 12,000 at
+  event/line boundaries with the SLK-010 thread note once, last, visible
+  in the final part's segment; `BuildReminder` splits over 3,000 into
+  section segments; whole-channel mentions stripped everywhere (SLK-013);
+  message `text` escaped exactly once (`&` then `<` then `>`), at most
+  4,000, "..." only when trimmed, never splitting an escape or a
+  grapheme (SLK-012). 14 new tests cite SLK-010/012/013; gate green
+  (0 warnings, 386 tests, 0 failed, format clean). Box ticked.
+- Next up: phase 5.5.2 (blocks-capable Slack client), on the
+  owner's go-ahead.
 - Open questions: none.
