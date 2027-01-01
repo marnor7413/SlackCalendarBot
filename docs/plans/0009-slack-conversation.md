@@ -195,7 +195,7 @@ Phases added 2026-12-31 from live testing of phase 4, owner-approved:
       owner re-runs the live Slack DM for the description question and
       the upcoming-events list in Swedish and English.
 
-- [ ] 4.6 Break the log sink's self-loop
+- [x] 4.6 Break the log sink's self-loop
     - Goal: the sink's own "Dropped N log line(s) (LOG-002)" console line
       never re-enters the buffer, so the drop → relog → drop cycle (one
       EF SELECT per batch, hundreds of lines in ~5 minutes idle) stops.
@@ -281,10 +281,12 @@ SentReminders are in scope.)
   (`LogLineFilter.IsSinkCategory`, provider gate, `ShouldStore`
   consistent); red-then-green
   (`LogSinkProviderTests.Log_SinkCategory_LogIsNotEnqueued`,
-  `LogLineFilterTests` sink cases); LOG-003 added as Proposed in
-  `loggning.md`; gate green. Awaiting the owner's live confirmation
-  that the idle bot stays quiet, then the box is ticked and LOG-003
-  activated. Next: phase 4.7 (LOG-004) on the owner's go-ahead.
+  `LogLineFilterTests` sink cases); LOG-003 added in `loggning.md`;
+  gate green. Owner confirmed 2027-01-01: the idle bot's log output
+  is calm, the "Dropped N" note appears once per real drop, and the
+  description question plus the English upcoming-events list work —
+  box ticked, LOG-003 activated. Next: phase 4.7 (LOG-004) on the
+  owner's go-ahead.
 - Queued behind 4.5: phase 4.6 (break the log sink's self-loop), then
   phase 4.7 (log level from appsettings, Settings table removed). Phase 5
   (SLK-009) starts only after, with the owner's go-ahead.
