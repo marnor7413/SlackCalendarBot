@@ -3,6 +3,7 @@ using SlackNet;
 using SlackNet.Events;
 using SlackCalendarBot.Application.Abstractions;
 using SlackCalendarBot.Application.Features.HandleSlackMessage;
+using SlackCalendarBot.Application.Messages;
 
 namespace SlackCalendarBot.Infrastructure.Slack;
 
@@ -46,9 +47,15 @@ public sealed class SlackMentionHandler : IEventHandler<AppMention>
             if (response.ShouldReply && !response.HandlerMustNotSend)
             {
                 _logger.LogInformation("SlackMentionHandler: Decided to reply to mention in {Channel}", appMention.Channel);
+                // The reply is always composed text (SLK-004) and, being LLM output, renders as Markdown (LLM-014)
+                var text = response.Text!;
                 await _slackClient.SendMessageAsync(
                     appMention.Channel,
-                    response.Text!,
+                    new SlackMessagePart
+                    {
+                        Text = text,
+                        Segments = [new SlackMessageSegment { Kind = SlackMessageSegmentKind.Markdown, Content = text }]
+                    },
                     response.ReplyInThread ? (appMention.ThreadTs ?? appMention.Ts) : null);
             }
             else

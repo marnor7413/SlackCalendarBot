@@ -1,5 +1,7 @@
 using SlackCalendarBot.Application.Abstractions;
+using SlackCalendarBot.Application.Messages;
 using SlackNet;
+using SlackNet.Blocks;
 using SlackNet.WebApi;
 
 namespace SlackCalendarBot.Infrastructure.Slack;
@@ -13,7 +15,7 @@ public sealed class SlackClient : ISlackClient
         _apiClient = apiClient;
     }
 
-    public async Task<string> SendMessageAsync(string channelId, string text, string? threadTs = null, CancellationToken cancellationToken = default)
+    public async Task<string> SendMessageAsync(string channelId, SlackMessagePart part, string? threadTs = null, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -21,7 +23,10 @@ public sealed class SlackClient : ISlackClient
             var response = await _apiClient.Chat.PostMessage(new Message
             {
                 Channel = channelId,
-                Text = text,
+                Blocks = ToBlocks(part),
+                // The visible content lives in the blocks; Text is Slack's fallback (mobile
+                // notifications) and must always be set (SLK-012)
+                Text = part.Text,
                 ThreadTs = threadTs
             }, cancellationToken);
             return response.Ts;
@@ -35,15 +40,18 @@ public sealed class SlackClient : ISlackClient
         }
     }
 
-    public async Task UpdateMessageAsync(string channelId, string ts, string text, CancellationToken cancellationToken = default)
+    public async Task UpdateMessageAsync(string channelId, string ts, SlackMessagePart part, CancellationToken cancellationToken = default)
     {
         try
         {
+            // The replaced message carries the same blocks and text a direct send would (SLK-012),
+            // so the notice is never left standing with different content (SLK-009)
             await _apiClient.Chat.Update(new MessageUpdate
             {
                 ChannelId = channelId,
                 Ts = ts,
-                Text = text
+                Blocks = ToBlocks(part),
+                Text = part.Text
             }, cancellationToken);
         }
         // SlackNet throws SlackException only when Slack answered ok=false: the update
@@ -53,5 +61,22 @@ public sealed class SlackClient : ISlackClient
         {
             throw new SlackUpdateFailedException(slackError);
         }
+    }
+
+    private static IList<Block> ToBlocks(SlackMessagePart part)
+    {
+        var blocks = new List<Block>(part.Segments.Count);
+
+        foreach (var segment in part.Segments)
+        {
+            // PlainText stays plain: calendar data must not render as links or mentions (SLK-013)
+            blocks.Add(segment.Kind switch
+            {
+                SlackMessageSegmentKind.Markdown => new MarkdownBlock { Text = segment.Content },
+                SlackMessageSegmentKind.PlainText => new SectionBlock { Text = new PlainText(segment.Content) }
+            });
+        }
+
+        return blocks;
     }
 }

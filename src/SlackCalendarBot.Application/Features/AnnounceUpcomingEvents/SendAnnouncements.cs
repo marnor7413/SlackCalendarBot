@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using SlackCalendarBot.Application.Abstractions;
 using SlackCalendarBot.Application.Features.AnnounceUpcomingEvents.Persistence;
+using SlackCalendarBot.Application.Messages;
 using SlackCalendarBot.Domain.Announcements;
 using SlackCalendarBot.Domain.Events;
 
@@ -93,9 +94,17 @@ public sealed class SendAnnouncements
 
         var text = await _composer.ComposeAsync(ReminderFacts.Create(@event, reminder.Type), cancellationToken);
 
+        // A reminder is calendar data: it stays plain text, so it can create no links or
+        // mentions (SLK-013)
+        var part = new SlackMessagePart
+        {
+            Text = text,
+            Segments = [new SlackMessageSegment { Kind = SlackMessageSegmentKind.PlainText, Content = text }]
+        };
+
         try
         {
-            await _slack.SendMessageAsync(_slackConfiguration.AppointedChannelId, text, cancellationToken: cancellationToken);
+            await _slack.SendMessageAsync(_slackConfiguration.AppointedChannelId, part, cancellationToken: cancellationToken);
         }
         catch (SlackSendFailedException)
         {

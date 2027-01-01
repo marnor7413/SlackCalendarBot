@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using SlackCalendarBot.Application.Abstractions;
 using SlackCalendarBot.Application.Features.ComposeConversationAnswer;
+using SlackCalendarBot.Application.Messages;
 using SlackCalendarBot.Domain.Events;
 
 namespace SlackCalendarBot.Application.Features.HandleSlackMessage;
@@ -183,7 +184,8 @@ public sealed class HandleSlackMessageUseCase
         try
         {
             _logger.LogInformation("The answer to message {MessageId} is taking longer than expected; posting the notice", request.MessageId);
-            noticeTs = await _slackClient.SendMessageAsync(request.ChannelId, SlowAnswerNoticeText, noticeThreadId, cancellationToken);
+            // A notice is written by the code, so it stays plain text (LLM-011)
+            noticeTs = await _slackClient.SendMessageAsync(request.ChannelId, ToPart(SlowAnswerNoticeText, SlackMessageSegmentKind.PlainText), noticeThreadId, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -202,12 +204,13 @@ public sealed class HandleSlackMessageUseCase
         var answer = await answerTask;
 
         // The replacement text is exactly what the member would have received in the fast path,
-        // so the notice is never left standing as an incomplete reply (SLK-009)
-        var finalText = BuildAnswerText(request.IsPrivateMessage, answer);
+        // so the notice is never left standing as an incomplete reply (SLK-009); the answer is
+        // the composer's text and renders as Markdown (LLM-014)
+        var finalPart = ToPart(BuildAnswerText(request.IsPrivateMessage, answer), SlackMessageSegmentKind.Markdown);
 
         try
         {
-            await _slackClient.UpdateMessageAsync(request.ChannelId, noticeTs, finalText, cancellationToken);
+            await _slackClient.UpdateMessageAsync(request.ChannelId, noticeTs, finalPart, cancellationToken);
             _logger.LogInformation("Replaced the slow-answer notice with the answer for message {MessageId}", request.MessageId);
         }
         catch (SlackUpdateFailedException ex)
@@ -218,7 +221,7 @@ public sealed class HandleSlackMessageUseCase
                 ex,
                 "Replacing the slow-answer notice failed for message {MessageId}; sending the answer as a new message",
                 request.MessageId);
-            await _slackClient.SendMessageAsync(request.ChannelId, finalText, noticeThreadId, cancellationToken);
+            await _slackClient.SendMessageAsync(request.ChannelId, finalPart, noticeThreadId, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -275,6 +278,17 @@ public sealed class HandleSlackMessageUseCase
     /// </summary>
     private static string BuildAnswerText(bool isPrivateMessage, string answer)
         => isPrivateMessage ? answer : $"{answer}\n{ThreadNoteText}";
+
+    /// <summary>
+    /// Wraps one composed text as a single-segment part: the text is the display content and
+    /// the message's text alike (SLK-012).
+    /// </summary>
+    private static SlackMessagePart ToPart(string text, SlackMessageSegmentKind kind)
+        => new()
+        {
+            Text = text,
+            Segments = [new SlackMessageSegment { Kind = kind, Content = text }]
+        };
 
     private static HandleSlackMessageResponse BuildAnswerResponse(bool isPrivateMessage, string answer)
     {

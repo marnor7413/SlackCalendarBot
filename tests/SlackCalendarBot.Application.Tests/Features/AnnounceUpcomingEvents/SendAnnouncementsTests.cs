@@ -4,6 +4,7 @@ using NSubstitute.ExceptionExtensions;
 using SlackCalendarBot.Application.Abstractions;
 using SlackCalendarBot.Application.Features.AnnounceUpcomingEvents;
 using SlackCalendarBot.Application.Features.AnnounceUpcomingEvents.Persistence;
+using SlackCalendarBot.Application.Messages;
 using SlackCalendarBot.Domain.Announcements;
 using SlackCalendarBot.Domain.Events;
 using Xunit;
@@ -52,7 +53,7 @@ public sealed class SendAnnouncementsTests
         Assert.Equal(FixedNow, saved.CreatedAtUtc);
         Assert.Null(saved.SentAtUtc);
         await fakes.Calendar.Received(1).ListUpcomingEventsAsync(CalendarId, FixedNow, FixedNow.AddDays(5), Timezone, Arg.Any<CancellationToken>());
-        await fakes.Slack.Received(1).SendMessageAsync(Channel, text, Arg.Any<string?>(), Arg.Any<CancellationToken>());
+        await fakes.Slack.Received(1).SendMessageAsync(Channel, Arg.Is<SlackMessagePart>(IsPlainTextPart(text)), Arg.Any<string?>(), Arg.Any<CancellationToken>());
         await fakes.SentReminders.Received(1).MarkAsSentAsync(EventId, StartAsText, ReminderType.OneHour, Arg.Any<CancellationToken>());
         await fakes.SentReminders.DidNotReceive().RemovePendingReminderAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<ReminderType>(), Arg.Any<CancellationToken>());
     }
@@ -62,12 +63,12 @@ public sealed class SendAnnouncementsTests
     {
         var fakes = Fakes.Create([DueEvent()]);
         fakes.Slack
-            .SendMessageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .SendMessageAsync(Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new SlackSendFailedException());
 
         await fakes.UseCase.ExecuteAsync(CalendarId, 5, Timezone, CancellationToken.None);
 
-        await fakes.Slack.Received(1).SendMessageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+        await fakes.Slack.Received(1).SendMessageAsync(Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
         await fakes.SentReminders.Received(1).RemovePendingReminderAsync(EventId, StartAsText, ReminderType.OneHour, Arg.Any<CancellationToken>());
         await fakes.SentReminders.DidNotReceive().MarkAsSentAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<ReminderType>(), Arg.Any<CancellationToken>());
     }
@@ -77,13 +78,13 @@ public sealed class SendAnnouncementsTests
     {
         var fakes = Fakes.Create([DueEvent()]);
         fakes.Slack
-            .SendMessageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .SendMessageAsync(Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException("The connection was dropped before a response."));
 
         // The cycle must end normally; the row stays Pending and the reminder is never resent (ANN-010).
         await fakes.UseCase.ExecuteAsync(CalendarId, 5, Timezone, CancellationToken.None);
 
-        await fakes.Slack.Received(1).SendMessageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+        await fakes.Slack.Received(1).SendMessageAsync(Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
         await fakes.SentReminders.DidNotReceive().RemovePendingReminderAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<ReminderType>(), Arg.Any<CancellationToken>());
         await fakes.SentReminders.DidNotReceive().MarkAsSentAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<ReminderType>(), Arg.Any<CancellationToken>());
     }
@@ -110,7 +111,7 @@ public sealed class SendAnnouncementsTests
 
         await fakes.SentReminders.DidNotReceive().SavePendingReminderAsync(Arg.Any<SentReminder>(), Arg.Any<CancellationToken>());
         await fakes.Composer.DidNotReceive().ComposeAsync(Arg.Any<ReminderFacts>(), Arg.Any<CancellationToken>());
-        await fakes.Slack.DidNotReceive().SendMessageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+        await fakes.Slack.DidNotReceive().SendMessageAsync(Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -123,7 +124,7 @@ public sealed class SendAnnouncementsTests
 
         await fakes.SentReminders.Received(1).SavePendingReminderAsync(Arg.Any<SentReminder>(), Arg.Any<CancellationToken>());
         await fakes.Composer.DidNotReceive().ComposeAsync(Arg.Any<ReminderFacts>(), Arg.Any<CancellationToken>());
-        await fakes.Slack.DidNotReceive().SendMessageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+        await fakes.Slack.DidNotReceive().SendMessageAsync(Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
         await fakes.SentReminders.DidNotReceive().MarkAsSentAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<ReminderType>(), Arg.Any<CancellationToken>());
     }
 
@@ -132,7 +133,7 @@ public sealed class SendAnnouncementsTests
     {
         var fakes = Fakes.Create([DueEvent()]);
         fakes.Slack
-            .SendMessageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .SendMessageAsync(Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new OperationCanceledException());
 
         // A cancelled send is neither a definite failure to retry (ANN-010) nor an unknown
@@ -158,16 +159,24 @@ public sealed class SendAnnouncementsTests
                 return callInfo.Arg<ReminderFacts>().Type.ToString();
             });
         fakes.Slack
-            .SendMessageAsync(Channel, "OneHour", Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .SendMessageAsync(Channel, Arg.Is<SlackMessagePart>(IsPlainTextPart("OneHour")), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new SlackSendFailedException());
 
         await fakes.UseCase.ExecuteAsync(CalendarId, 5, Timezone, CancellationToken.None);
 
         Assert.Equal(new[] { ReminderType.OneHour, ReminderType.RegistrationDeadline }, composedTypes);
         await fakes.SentReminders.Received(1).RemovePendingReminderAsync(EventId, StartAsText, ReminderType.OneHour, Arg.Any<CancellationToken>());
-        await fakes.Slack.Received(1).SendMessageAsync(Channel, "RegistrationDeadline", Arg.Any<string?>(), Arg.Any<CancellationToken>());
+        await fakes.Slack.Received(1).SendMessageAsync(Channel, Arg.Is<SlackMessagePart>(IsPlainTextPart("RegistrationDeadline")), Arg.Any<string?>(), Arg.Any<CancellationToken>());
         await fakes.SentReminders.Received(1).MarkAsSentAsync(EventId, "2026-12-30", ReminderType.RegistrationDeadline, Arg.Any<CancellationToken>());
     }
+
+    // A reminder is calendar data, so the use case sends it as a single plain-text segment (SLK-013).
+    private static System.Linq.Expressions.Expression<System.Predicate<SlackMessagePart>> IsPlainTextPart(string text)
+        => part =>
+            part.Text == text &&
+            part.Segments.Count == 1 &&
+            part.Segments[0].Kind == SlackMessageSegmentKind.PlainText &&
+            part.Segments[0].Content == text;
 
     private static CalendarEvent DueEvent(DateOnly? registrationDeadline = null) => new()
     {
