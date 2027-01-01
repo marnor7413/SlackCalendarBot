@@ -153,7 +153,7 @@ Owner decisions (2027-01-01, after live testing of phase 4.5):
 
 Phases added 2026-12-31 from live testing of phase 4, owner-approved:
 
-- [ ] 4.5 Direct answers to event detail questions, and event lists one
+- [x] 4.5 Direct answers to event detail questions, and event lists one
       per line
     - First half, shipped then removed (owner decision 2027-01-01):
       the purpose-keeping reply for create/change/delete requests,
@@ -271,11 +271,12 @@ SentReminders are in scope.)
   the facts, the template and the LLM material, plus a direct-answer
   instruction (LLM-013 Proposed), commits `b749d22` onward; all new
   tests red-then-green; gate green. The one-liner event list (English
-  one-liner vs Swedish bullets) gets the one-event-per-line
-  instruction line (LLM-014 Proposed). Checkbox stays open until the
-  owner re-runs the live Slack DM (description question; upcoming-
-  events list in Swedish and English). After confirmation: tick it
-  and start phase 4.6.
+  one-liner vs Swedish bullets) got the one-event-per-line
+  instruction line (LLM-014 Proposed, `ca8a129`). Owner confirmed the
+  live retest (description question and the upcoming-events list in
+  Swedish and English) 2027-01-01 — checkbox ticked. Awaiting: owner
+  activation of LLM-013 and LLM-014. Next: phase 4.6 (log sink
+  self-loop) on the owner's go-ahead.
 - Queued behind 4.5: phase 4.6 (break the log sink's self-loop), then
   phase 4.7 (log level from appsettings, Settings table removed). Phase 5
   (SLK-009) starts only after, with the owner's go-ahead.
