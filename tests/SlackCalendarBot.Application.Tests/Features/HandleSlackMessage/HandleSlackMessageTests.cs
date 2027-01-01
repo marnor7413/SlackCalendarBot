@@ -342,6 +342,106 @@ public sealed class HandleSlackMessageTests
             Arg.Any<Func<object?, Exception?, string>>());
     }
 
+    [Fact]
+    public async Task Execute_SlowAnswer_ChannelAnswerExceedsLimit_FirstPartReplacesNotice_SecondSentInThreadWithNote_Slk009AndSlk010AndSlk012()
+    {
+        string longAnswer = new('a', SlackMessageFormatter.MaxMarkdownCharacters + 1); // 12,001 characters: one over the per-message limit
+        var fakes = Fakes.Create(expiredWindow: true, deferComposer: true);
+        fakes.Slack
+            .SendMessageAsync(Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns(NoticeTs);
+
+        var task = fakes.UseCase.ExecuteAsync(ChannelMention(), CancellationToken.None); // Runs up to the notice send, then awaits the answer
+        fakes.ComposerResult!.TrySetResult(longAnswer);
+
+        var response = await task;
+
+        await fakes.Slack.Received(1).UpdateMessageAsync(AppointedChannel, NoticeTs, Arg.Is<SlackMessagePart>(part => part.Segments.Count == 1 && part.Segments[0].Kind == SlackMessageSegmentKind.Markdown && !part.Segments[0].Content.EndsWith(ThreadNoteText, StringComparison.Ordinal)), Arg.Any<CancellationToken>()); // The first part replaces the notice (SLK-009)
+        await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(part => part.Segments.Count == 1 && part.Segments[0].Content.EndsWith($"\n{ThreadNoteText}", StringComparison.Ordinal)), "thread-1", Arg.Any<CancellationToken>()); // The second part follows in the notice's thread, the note last (SLK-010, SLK-012)
+        Assert.True(response.HandlerMustNotSend, "the answer is already in Slack, so the handler must not send it again (SLK-004)");
+    }
+
+    [Fact]
+    public async Task Execute_SlowAnswer_PrivateAnswerExceedsLimit_PartsNeverThreadedAndWithoutNote_Slk009AndSlk010AndSlk012()
+    {
+        string longAnswer = new('a', SlackMessageFormatter.MaxMarkdownCharacters + 1); // 12,001 characters: one over the per-message limit
+        var fakes = Fakes.Create(expiredWindow: true, deferComposer: true);
+        fakes.Slack
+            .SendMessageAsync(Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns(NoticeTs);
+
+        var request = new HandleSlackMessageRequest(MessageId, "member-1", false, "D-private", true, false, "d-thread-1", MemberQuestion); // A private message that carries a thread
+        var task = fakes.UseCase.ExecuteAsync(request, CancellationToken.None); // Runs up to the notice send, then awaits the answer
+        fakes.ComposerResult!.TrySetResult(longAnswer);
+
+        var response = await task;
+
+        await fakes.Slack.Received(1).UpdateMessageAsync("D-private", NoticeTs, Arg.Is<SlackMessagePart>(part => part.Segments.Count == 1 && part.Segments[0].Kind == SlackMessageSegmentKind.Markdown && !part.Segments[0].Content.EndsWith(ThreadNoteText, StringComparison.Ordinal)), Arg.Any<CancellationToken>()); // The first part replaces the notice (SLK-009); a private answer has no thread note (SLK-010)
+        await fakes.Slack.Received(1).SendMessageAsync("D-private", Arg.Is<SlackMessagePart>(part => part.Segments.Count == 1 && part.Segments[0].Kind == SlackMessageSegmentKind.Markdown), Arg.Is<string?>(threadId => threadId == null), Arg.Any<CancellationToken>()); // The follow-up part is also delivered without a thread
+        await fakes.Slack.DidNotReceive().SendMessageAsync("D-private", Arg.Any<SlackMessagePart>(), Arg.Is<string?>(threadId => threadId != null), Arg.Any<CancellationToken>()); // In a DM nothing is ever posted in a thread, even if the question had one (SLK-009)
+        await fakes.Slack.DidNotReceive().SendMessageAsync("D-private", Arg.Is<SlackMessagePart>(part => part.Segments.Count == 1 && part.Segments[0].Content.EndsWith($"\n{ThreadNoteText}", StringComparison.Ordinal)), Arg.Any<string?>(), Arg.Any<CancellationToken>()); // None of the parts carries the note either (SLK-010)
+        Assert.True(response.HandlerMustNotSend, "the answer is already in Slack, so the handler must not send it again (SLK-004)");
+    }
+
+    [Fact]
+    public async Task Execute_SlowAnswer_UpdateFailsDefinitely_LongAnswerSentOnceInOrder_Slk009AndSlk012AndAnn010()
+    {
+        string longAnswer = new('a', SlackMessageFormatter.MaxMarkdownCharacters + 1); // 12,001 characters: spans two parts
+        var fakes = Fakes.Create(expiredWindow: true, deferComposer: true);
+        fakes.Slack
+            .SendMessageAsync(Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns(NoticeTs);
+        fakes.Slack
+            .UpdateMessageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new SlackUpdateFailedException());
+
+        var task = fakes.UseCase.ExecuteAsync(ChannelMention(), CancellationToken.None); // The update failed, and Slack said so
+        fakes.ComposerResult!.TrySetResult(longAnswer);
+
+        var response = await task;
+
+        var markdownSends = fakes.Slack.ReceivedCalls()
+            .Where(call => call.GetArguments()[2] is "thread-1")
+            .Select(call => (SlackMessagePart?)call.GetArguments()[1])
+            .Where(part => part is not null && part!.Segments.Count == 1 && part.Segments[0].Kind == SlackMessageSegmentKind.Markdown)
+            .Cast<SlackMessagePart>()
+            .ToList();
+        Assert.Equal(2, markdownSends.Count); // every part is sent exactly once (ANN-010, SLK-012)
+        Assert.DoesNotContain(ThreadNoteText, markdownSends[0].Segments[0].Content); // the first part goes first, without the note
+        Assert.EndsWith($"\n{ThreadNoteText}", markdownSends[1].Segments[0].Content); // the final part, with the note, follows (SLK-010)
+        Assert.False(response.ShouldReply, "the answer has already been sent, so a second send would be a duplicate (SLK-004)");
+        Assert.True(response.HandlerMustNotSend);
+    }
+
+    [Fact]
+    public async Task Execute_SlowAnswer_UpdateOutcomeUnknown_LongAnswerNotResent_Ann010()
+    {
+        string longAnswer = new('a', SlackMessageFormatter.MaxMarkdownCharacters + 1); // 12,001 characters: spans two parts
+        var fakes = Fakes.Create(expiredWindow: true, deferComposer: true);
+        fakes.Slack
+            .SendMessageAsync(Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns(NoticeTs);
+        fakes.Slack
+            .UpdateMessageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException("The connection was dropped while updating the message."));
+
+        var task = fakes.UseCase.ExecuteAsync(ChannelMention(), CancellationToken.None); // It is unknown whether the update was applied
+        fakes.ComposerResult!.TrySetResult(longAnswer);
+
+        var response = await task;
+
+        await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == SlowAnswerNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), Arg.Any<string?>(), Arg.Any<CancellationToken>()); // Only the notice went out
+        await fakes.Slack.DidNotReceive().SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(part => part.Segments.Count == 1 && part.Segments[0].Kind == SlackMessageSegmentKind.Markdown), Arg.Any<string?>(), Arg.Any<CancellationToken>()); // Resending could write the answer twice (ANN-010)
+        Assert.False(response.ShouldReply);
+        Assert.True(response.HandlerMustNotSend);
+        fakes.Logger.Received(1).Log(
+            LogLevel.Warning,
+            Arg.Any<EventId>(),
+            Arg.Any<object?>(),
+            Arg.Is<Exception?>(ex => ex is InvalidOperationException),
+            Arg.Any<Func<object?, Exception?, string>>());
+    }
+
     [Theory]
     [InlineData(true, "")]
     [InlineData(false, $"\n{ThreadNoteText}")]

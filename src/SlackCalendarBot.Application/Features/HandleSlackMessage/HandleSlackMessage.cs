@@ -213,30 +213,38 @@ public sealed class HandleSlackMessageUseCase
         // SLK-009: wait for the answer, whatever it takes; the notice is its placeholder
         var answer = await answerTask;
 
-        // The replacement text is exactly what the member would have received in the fast path,
-        // so the notice is never left standing as an incomplete reply (SLK-009); the answer is
-        // the composer's text and renders as Markdown (LLM-014)
-        var finalPart = ToPart(BuildAnswerText(request.IsPrivateMessage, answer), SlackMessageSegmentKind.Markdown);
+        // The replacement is exactly what the member would have received in the fast path, so the
+        // notice is never left standing as an incomplete reply (SLK-009); the answer is the
+        // composer's text and renders as Markdown (LLM-014). The first part replaces the notice
+        // and any further part follows in the question's thread (SLK-003)
+        var parts = SlackMessageFormatter.BuildAnswer(answer, !request.IsPrivateMessage); // SLK-010, SLK-012
 
         try
         {
-            await _slackClient.UpdateMessageAsync(request.ChannelId, noticeTs, finalPart, cancellationToken);
+            await _slackClient.UpdateMessageAsync(request.ChannelId, noticeTs, parts[0], cancellationToken);
             _logger.LogInformation("Replaced the slow-answer notice with the answer for message {MessageId}", request.MessageId);
+            foreach (var part in parts.Skip(1))
+            {
+                await _slackClient.SendMessageAsync(request.ChannelId, part, noticeThreadId, cancellationToken);
+            }
         }
         catch (SlackUpdateFailedException ex)
         {
-            // ANN-010: Slack answered that the update definitely did not happen, so the answer is
-            // safe to send once, as a new message in the same place it would normally go
+            // ANN-010: Slack answered that the update definitely did not happen, so every part is
+            // safe to send exactly once, in the same place it would normally go
             _logger.LogWarning(
                 ex,
                 "Replacing the slow-answer notice failed for message {MessageId}; sending the answer as a new message",
                 request.MessageId);
-            await _slackClient.SendMessageAsync(request.ChannelId, finalPart, noticeThreadId, cancellationToken);
+            foreach (var part in parts)
+            {
+                await _slackClient.SendMessageAsync(request.ChannelId, part, noticeThreadId, cancellationToken);
+            }
         }
         catch (Exception ex)
         {
             // ANN-010: it is unknown whether the update was applied; resending could write the
-            // answer twice, so it must not be resent
+            // answer twice, so no part may be sent again
             _logger.LogWarning(
                 ex,
                 "Replacing the slow-answer notice has an unknown outcome for message {MessageId}; not re-sending the answer",
