@@ -245,6 +245,102 @@ Phases added 2026-12-31 from live testing of phase 4, owner-approved:
     - Verification: tests with controlled delays covering both the fast
       and the slow path, citing SLK-009 + gate.
 
+Phases added 2027-01-01 from the owner-approved phase 5.5 plan (SLK-012:
+Long answers, SLK-013: Never notify the whole channel). The owner approved
+the split points, the escape order (& first, exactly once), the grapheme-
+safe trim boundary, and that no support for SLK-013's exception clause is
+built yet. No visible content is ever shortened: no 3,000 visible limit and
+no description limit for the LLM; only a message's `text` may be trimmed.
+
+- [ ] 5.5.1 Message model and pure formatter (Application)
+    - Goal: send Slack blocks, not plain text, so an LLM answer renders as
+      Markdown (events stay one per line, LLM-014) while reminders stay
+      plain. A new `Messages` slice in Application with `SlackMessagePart`
+      (its `Text`, for mobile notifications, plus block segments) and
+      `SlackMessageSegment` (Markdown or PlainText, with display content).
+      `SlackMessageFormatter` builds the parts and applies every
+      cross-cutting rule in code: `BuildAnswer(answer, withThreadNote)` →
+      one or more parts; `BuildReminder(text)` → one part. In both it
+      strips whole-channel mentions from all content (SLK-013); for an
+      answer it splits over 12,000 characters into parts at
+      event/line boundaries (only a single line over 12,000 splits between
+      words) and appends the SLK-010 thread note once, last, on the final
+      answer part when there is one; for a reminder it splits over 3,000
+      characters into section segments. Every part's `Text` is built from
+      the visible content: `&` then `<` then `>` escaped exactly once,
+      at most 4,000 characters after escaping, "..." only when trimmed,
+      never cutting inside an escape or an emoji. Named constants name
+      Slack's published limits (12,000 Markdown per message, 3,000 section
+      text, 4,000 message text). Application references no SlackNet type.
+    - Affected files: new `src/SlackCalendarBot.Application/Messages/`
+      slice; new
+      `tests/SlackCalendarBot.Application.Tests/Messages/SlackMessageFormatterTests.cs`.
+    - Verification: a 12,000-char answer is one part and 12,001 is two,
+      with the parts together holding the whole answer; a reminder at 3,000
+      is one segment and 3,001 is two; "Fika & <!channel>" loses the
+      mention and the `&` is escaped in `Text`; an all-`&` text stays
+      ≤ 4,000 after escaping without splitting an escape; a trim boundary
+      never splits an emoji; the SLK-010 note appears once, last, channel
+      only; tests cite SLK-010, SLK-012 and SLK-013; gate green.
+
+- [ ] 5.5.2 Blocks-capable Slack client (Application contract + Infrastructure)
+    - Goal: `ISlackClient.SendMessageAsync` and `UpdateMessageAsync` take a
+      `SlackMessagePart` instead of a raw string, so replacing the notice
+      and a direct answer look identical. `SlackClient` maps Markdown
+      segments to MarkdownBlock and PlainText segments to SectionBlock with
+      a plain `TextObject` (calendar data can then create no links or
+      mentions), always sets `Text` (the part's escaped text, for mobile
+      notifications), and keeps the ts return and the ANN-010 exception
+      mapping. `chat.postMessage` and `chat.update` carry the same blocks
+      and text.
+    - Affected files:
+      `src/SlackCalendarBot.Application/Abstractions/ISlackClient.cs`;
+      `src/SlackCalendarBot.Infrastructure/Slack/SlackClient.cs`;
+      `tests/SlackCalendarBot.Infrastructure.Tests/Slack/SlackClientTests.cs`.
+    - Verification: `SlackClientTests` assert the exact request objects
+      (blocks + text + channel/thread) for both send and update; gate
+      green; no SlackNet type leaks into Application.
+
+- [ ] 5.5.3 Answer send sequence: direct, notice replacement, partial failure (Application)
+    - Goal: `HandleSlackMessage` formats the answer once (5.5.1) and owns
+      the whole send sequence. A direct answer: part 1 is posted and the
+      rest follow in the same thread (channel) or the same DM (a direct DM
+      answer takes no thread note today — unchanged). The slow path
+      (SLK-009): part 1 replaces the notice, with the same blocks and text
+      as a direct answer, and the remaining parts follow in order in the
+      same thread or DM. One failure rule everywhere: a definite failure of
+      the first part (the notice replacement) falls back to posting it as a
+      new message, then continues (today's behavior, extended); a failure
+      on any later part logs a warning, stops, and never re-sends parts
+      already sent (SLK-004); an unknown-outcome update is logged and not
+      re-sent (ANN-010). The inbound handlers only send the parts they are
+      given.
+    - Affected files:
+      `src/SlackCalendarBot.Application/Features/HandleSlackMessage/HandleSlackMessage.cs`;
+      `src/SlackCalendarBot.Infrastructure/Slack/SlackMessageHandler.cs`;
+      `src/SlackCalendarBot.Infrastructure/Slack/SlackMentionHandler.cs`;
+      `tests/SlackCalendarBot.Application.Tests/Features/HandleSlackMessage/HandleSlackMessageTests.cs`.
+    - Verification: a 12,001-char direct answer makes two sends carrying
+      the whole answer; a long answer replacing the notice arrives in
+      order in a thread and in a DM, with the thread note once, last; a
+      failure in the second part sends part 1 exactly once, resends
+      nothing, logs a warning; "Fika & <!channel>" is clean in a direct
+      answer and in a notice replacement; tests cite ANN-010, SLK-009,
+      SLK-010, SLK-012 and SLK-013; gate green.
+
+- [ ] 5.5.4 Reminders as plain section blocks (Application)
+    - Goal: `SendAnnouncements` formats the final reminder text (LLM or
+      template — never shortened) with `BuildReminder` into part(s) and
+      sends them; ANN-010 handling is unchanged.
+    - Affected files:
+      `src/SlackCalendarBot.Application/Features/AnnounceUpcomingEvents/SendAnnouncements.cs`;
+      `tests/SlackCalendarBot.Application.Tests/Features/AnnounceUpcomingEvents/SendAnnouncementsTests.cs`.
+    - Verification: "Fika & <!channel>" → mention stripped and `&`
+      escaped in `Text`; one event with a very long description → several
+      section segments holding the complete content; many events stay
+      complete; long `&`-heavy text stays within 4,000 after escaping;
+      tests cite ANN-010 and SLK-013; gate green.
+
 - [ ] 6. Wiring, docs, final check
     - Goal: DI registration in Host, a `README.md` note about the new
       conversation capability, final full gate.
@@ -329,6 +425,10 @@ SentReminders are in scope.)
   the final report, rule files untouched. Box ticked. Owner confirmed
   live 2027-01-01: the "wait a minute" text appeared and was replaced
   with the answer.
-- Next up: phase 6 (wiring, docs, final check). Starts only with the
-  owner's go-ahead.
+- Phase 5.5 (Long answers, SLK-012; never notify the whole channel,
+  SLK-013): approved 2027-01-01. Blocks instead of plain text, no visible
+  shortening (only a message's `text` may be trimmed to 4,000). Four
+  phases, 5.5.1–5.5.4, each ending in the gate, a ticked checkbox, commit
+  and push; none started yet.
+- Next up: phase 5.5.1 (message model and pure formatter), approved.
 - Open questions: none.
