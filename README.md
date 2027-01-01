@@ -1,15 +1,31 @@
 # SlackCalendarBot
-Slack bot that uses a self-hosted LLM to turn chat messages into Google Calendar events and announces events in Slack. Built with .NET as an experiment in agentic coding with OpenCode.
+A Slack bot that connects Google Calendar with Slack. Members talk to it in a Slack channel and a self-hosted LLM interprets what they write. Built with .NET 10 as an experiment in agentic coding with OpenCode and local models.
 
-Current state (walking skeleton): the host exposes `GET /calendars`, `GET /events` and `GET /healthz` over HTTP and talks to Google Calendar through the Calendar MCP server. Slack integration, the LLM and event creation come in later iterations.
+## Current state
+
+| Feature | Status |
+|---|---|
+| Read events from Google Calendar | Done |
+| Post reminders about upcoming events in Slack | Done |
+| Answer questions about upcoming events in Slack | Done |
+| Create events over HTTP (`POST /events`) | Done |
+| Create events by talking to the bot in Slack | In progress |
+| Change and delete events in Slack | Planned |
 
 ## Why this project exists
 
 The bot is for a housing association, where the board posts reminders in Slack by hand today.
 
-The main goal of the project is to evaluate how well agentic coding works with a locally hosted LLM, with this repository as the test case. The findings are collected in [docs/evaluation.md](docs/evaluation.md).
+The main goal is to find out how well agentic coding works with a locally hosted LLM and how the model copes as the requirements and the codebase grow. This repository is the test case. Local models write most of the code. I set the requirements and review each pull request. The findings are collected in [docs/evaluation.md](docs/evaluation.md).
 
-The setup: OpenCode in its own Proxmox VM, Ollama on an RTX 5090 (32 GB VRAM), and `qwen3.8:27b` with a context of 64000 tokens.
+The setup: OpenCode in its own Proxmox VM and Ollama on an RTX 5090 (32 GB VRAM) with a context of 64000 tokens. The main model is `qwen3.8:27b`. `gemma4:31b` and `qwen3-coder:30b` have been tested for comparison.
+
+## How it works
+
+- **Slack:** the bot connects over Socket Mode and answers in the appointed channel when it is mentioned and in private messages.
+- **Google Calendar:** events are read and created through the Calendar MCP server.
+- **LLM:** Microsoft Agent Framework against Ollama. The LLM words the answers, while event data comes from the calendar and date calculations are done in code. If the LLM fails or takes too long, a fixed template is used instead.
+- **SQL Server:** stores which reminders have been sent, so that the same reminder is not posted twice. It also stores the bot's own warnings and errors.
 
 ## Repository layout
 
@@ -31,7 +47,28 @@ Shared build settings live in `Directory.Build.props`, central package versions 
 
 - .NET 10 SDK.
 - A Google Cloud project with the Calendar API and the Calendar MCP server enabled, and an OAuth client secret JSON file (`client_secret.json`) for a desktop application.
+- A Slack app with a bot token and an app-level token, see [Slack app](#slack-app).
+- An [Ollama](https://ollama.com) server with the model downloaded, e.g. `ollama pull qwen3.8:27b`. The bot calls its OpenAI-compatible API.
+- A SQL Server instance and a login for the bot's database. The schema is created with a migration, see [Database](#database).
 - Keep the secret file and the token cache out of the repository — `.gitignore` already excludes `client_secret*.json`, `token.json` and `tokens/`.
+
+### Slack app
+
+Create the app at https://api.slack.com/apps with **Create New App > From scratch**. The bot uses Socket Mode, so no public URL is needed.
+
+1. **Basic Information > App-Level Tokens:** generate a token with the scope `connections:write`. This is `Slack:AppToken` (`xapp-`).
+2. **Socket Mode:** turn on **Enable Socket Mode**.
+3. **OAuth & Permissions > Bot Token Scopes:** add the scopes in the table below.
+4. **Event Subscriptions:** turn on **Enable Events** and add the events in the table under **Subscribe to bot events**.
+5. **App Home > Messages Tab:** allow users to send messages from the messages tab. Without this, members cannot write to the bot in private.
+6. **Install the app** to the workspace and copy the **Bot User OAuth Token**. This is `Slack:BotToken` (`xoxb-`). Reinstall the app if you change the scopes later.
+7. Invite the bot to the appointed channel with `/invite @your-bot`. The channel ID is `Slack:ChannelId`.
+
+| Bot scope | Bot event | Used for |
+|---|---|---|
+| `app_mentions:read` | `app_mention` | Reading messages that mention the bot in the channel |
+| `im:history` | `message.im` | Reading private messages to the bot |
+| `chat:write` | | Posting and updating messages |
 
 ## Configuration
 
@@ -66,7 +103,7 @@ The host also binds the `Llm` configuration section:
 | Key | Required | Meaning |
 |---|---|---|
 | `Llm:Endpoint` | Yes | OpenAI-compatible endpoint of the local LLM server (Ollama), e.g. `http://localhost:11434/v1` |
-| `Llm:Model` | Yes | Model used to word the reminders, e.g. `qwen3.8:27b` |
+| `Llm:Model` | Yes | Model used to word the reminders and to answer questions, e.g. `qwen3.8:27b` |
 | `Llm:Timeout` | No | Time allowed per LLM call (default `00:00:30`); on timeout the fixed template is sent |
 | `Llm:MaxCharacters` | No | Maximum length of the LLM text (default `300`); over length the fixed template is sent |
 
@@ -175,7 +212,7 @@ curl -X POST http://localhost:49787/events -H "Content-Type: application/json" -
 
 ### Google sign-in
 
-The first sign-in needs a browser: the first request to `GET /calendars` or `GET /events` opens the Google sign-in page in your default web browser and blocks until the sign-in completes. It asks for read access to the calendar list and read/write access to events (needed for the upcoming event creation). The token is then cached under `Calendar:TokenStorePath` and reused on later runs.
+The first sign-in needs a browser: the first request to `GET /calendars` or `GET /events` opens the Google sign-in page in your default web browser and blocks until the sign-in completes. It asks for read access to the calendar list and read/write access to events (needed to create events). The token is then cached under `Calendar:TokenStorePath` and reused on later runs.
 
 On a machine without a browser — a container, for example — the sign-in cannot be completed. Run the bot once on a machine where sign-in is done, then copy the token directory into the container's `Calendar:TokenStorePath`; from then on the container signs in with that cached token.
 
@@ -183,7 +220,7 @@ Treat the token directory like a password: it contains the cached Google OAuth t
 
 ### Authentication
 
-The endpoints require no authentication and no authorization. Anyone who can reach the HTTP port can list the calendars of the signed-in account and read the events of `Calendar:CalendarId`. Do not expose the host outside a trusted network; if it must be reachable from other machines, put it behind a reverse proxy that authenticates and authorizes the requests.
+The endpoints require no authentication and no authorization. Anyone who can reach the HTTP port can list the calendars of the signed-in account and read and create events in `Calendar:CalendarId`. Do not expose the host outside a trusted network; if it must be reachable from other machines, put it behind a reverse proxy that authenticates and authorizes the requests.
 
 Failures:
 

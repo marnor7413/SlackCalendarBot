@@ -4,13 +4,12 @@ How the local coding agent used in this repository is set up, and why. The
 results of working with it are in [evaluation.md](evaluation.md).
 
 Addresses, host names and user names are left out on purpose, because this
-repository is public. Last updated: 2026-12-28.
+repository is public. Last updated: 2027-01-01.
 
 ## Overview
 
-The goal is to let an AI agent write .NET code without a cloud service
-processing the code, and without the agent being able to harm the rest of the
-home network or the repository.
+The goal is to let an AI agent write .NET code with local models only and
+without being able to harm the rest of the home network or the repository.
 
 ```mermaid
 flowchart LR
@@ -30,7 +29,7 @@ flowchart LR
 | Model server | Ollama 0.40.6 |
 | GPU | RTX 5090, 32 GB VRAM |
 | Main model | `qwen3.8:27b` |
-| Alternative model | `qwen3-coder:30b` |
+| Also evaluated | `gemma4:31b`, `qwen3-coder:30b` |
 | Context length | 64000 tokens |
 | Agent VM | Ubuntu 24.04, 4 cores, 8 GB RAM, 60 GB disk |
 | SDK | .NET 10 |
@@ -40,7 +39,7 @@ flowchart LR
 | Decision | Why |
 |---|---|
 | Separate VM for the agent | A clear boundary to everything else. Can be restored or shut down |
-| Local models only | The code is never sent to a cloud model. Other providers are denied in the configuration |
+| Local models only | The agent runs entirely on my own hardware. Other providers are denied in the configuration |
 | Context length of 64000 | The default of 32768 was too short. The agent lost the beginning of the task |
 | Agent works against `develop` | Only the repository owner merges, and only the owner moves changes to `main` |
 | Rules in two files | The global file says how the agent works. `AGENTS.md` in the repository says what applies to the code |
@@ -53,9 +52,11 @@ The whole model must fit in VRAM to run fast. Measured with a context of 64000:
 |---|---|---|
 | `qwen3.8:27b` | 21.9 GiB | 10.0 GiB |
 | `qwen3-coder:30b` | 23.8 GiB | 8.0 GiB |
+| `gemma4:31b` | 26.1 GiB | 5.7 GiB |
 
-Both models do not fit at the same time, so Ollama has to unload one before it
-loads the other.
+No two of the models fit at the same time, so Ollama has to unload one before it
+loads another. How the models compare in practice is described in
+[evaluation.md](evaluation.md#model-comparison).
 
 ## Protection
 
@@ -162,6 +163,9 @@ everything and then makes exceptions.
       },
       "models": {
         "qwen3.8:27b": {
+          "limit": { "context": 64000, "output": 16000 }
+        },
+        "gemma4:31b": {
           "limit": { "context": 64000, "output": 16000 }
         },
         "qwen3-coder:30b": {
