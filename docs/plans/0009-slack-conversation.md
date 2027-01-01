@@ -301,52 +301,8 @@ no description limit for the LLM; only a message's `text` may be trimmed.
       (blocks + text + channel/thread) for both send and update; gate
       green; no SlackNet type leaks into Application.
 
-- [ ] 5.5.3 Answer send sequence: direct, notice replacement, partial failure (Application)
-    - Goal: `HandleSlackMessage` formats the answer once (5.5.1) and owns
-      the whole send sequence. A direct answer: part 1 is posted and the
-      rest follow in the same thread (channel) or the same DM (a direct DM
-      answer takes no thread note today — unchanged). The slow path
-      (SLK-009): part 1 replaces the notice, with the same blocks and text
-      as a direct answer, and the remaining parts follow in order in the
-      same thread or DM. One failure rule everywhere: a definite failure of
-      the first part (the notice replacement) falls back to posting it as a
-      new message, then continues (today's behavior, extended); a failure
-      on any later part logs a warning, stops, and never re-sends parts
-      already sent (SLK-004); an unknown-outcome update is logged and not
-      re-sent (ANN-010). The inbound handlers only send the parts they are
-      given.
-    - Affected files:
-      `src/SlackCalendarBot.Application/Features/HandleSlackMessage/HandleSlackMessage.cs`;
-      `src/SlackCalendarBot.Infrastructure/Slack/SlackMessageHandler.cs`;
-      `src/SlackCalendarBot.Infrastructure/Slack/SlackMentionHandler.cs`;
-      `tests/SlackCalendarBot.Application.Tests/Features/HandleSlackMessage/HandleSlackMessageTests.cs`.
-    - Verification: a 12,001-char direct answer makes two sends carrying
-      the whole answer; a long answer replacing the notice arrives in
-      order in a thread and in a DM, with the thread note once, last; a
-      failure in the second part sends part 1 exactly once, resends
-      nothing, logs a warning; "Fika & <!channel>" is clean in a direct
-      answer and in a notice replacement; tests cite ANN-010, SLK-009,
-      SLK-010, SLK-012 and SLK-013; gate green.
-
-- [ ] 5.5.4 Reminders as plain section blocks (Application)
-    - Goal: `SendAnnouncements` formats the final reminder text (LLM or
-      template — never shortened) with `BuildReminder` into part(s) and
-      sends them; ANN-010 handling is unchanged.
-    - Affected files:
-      `src/SlackCalendarBot.Application/Features/AnnounceUpcomingEvents/SendAnnouncements.cs`;
-      `tests/SlackCalendarBot.Application.Tests/Features/AnnounceUpcomingEvents/SendAnnouncementsTests.cs`.
-    - Verification: "Fika & <!channel>" → mention stripped and `&`
-      escaped in `Text`; one event with a very long description → several
-      section segments holding the complete content; many events stay
-      complete; long `&`-heavy text stays within 4,000 after escaping;
-      tests cite ANN-010 and SLK-013; gate green.
-
-- [ ] 6. Wiring, docs, final check
-    - Goal: DI registration in Host, a `README.md` note about the new
-      conversation capability, final full gate.
-    - Affected files: `src/SlackCalendarBot.Host/`; `README.md`.
-    - Verification: full gate green; this plan has all boxes ticked and a
-      closed Status section.
+Phases 5.5.3, 5.5.4 and 6 moved on 2027-01-01 to plan 0010
+(`0010-slack-conversation-part-two.md`), which is now the current work.
 
 Out of scope (confirmed): event creation/change (CAL-012…018), the admin
 role, new NuGet packages. ("No new persisted data" was lifted on
@@ -462,6 +418,9 @@ SentReminders are in scope.)
   the part-typed contract. No SlackNet type leaks into Application.
   Gate green (0 warnings, 389 tests, 0 failed, format clean).
   Box ticked.
-- Next up: phase 5.5.3 (answer send sequence via BuildAnswer), on the
-  owner's go-ahead.
+- Closed 2027-01-01 on the owner's decision: completed through phase
+  5.5.2 (`b6da38d`, branch HEAD `8ed086c`). Phases 5.5.3, 5.5.4 and 6
+  continue in plan 0010 (`0010-slack-conversation-part-two.md`),
+  implemented on a new branch from `origin/develop` after
+  `feat/slack-conversation` is merged.
 - Open questions: none.
