@@ -283,7 +283,7 @@ no description limit for the LLM; only a message's `text` may be trimmed.
       never splits an emoji; the SLK-010 note appears once, last, channel
       only; tests cite SLK-010, SLK-012 and SLK-013; gate green.
 
-- [ ] 5.5.2 Blocks-capable Slack client (Application contract + Infrastructure)
+- [x] 5.5.2 Blocks-capable Slack client (Application contract + Infrastructure)
     - Goal: `ISlackClient.SendMessageAsync` and `UpdateMessageAsync` take a
       `SlackMessagePart` instead of a raw string, so replacing the notice
       and a direct answer look identical. `SlackClient` maps Markdown
@@ -355,10 +355,11 @@ SentReminders are in scope.)
 
 ## Status
 
-- Last completed: 5.5.1 (message model and pure formatter in
-  Application, SLK-010/012/013): `ab3ded4`, see the 5.5.1 entry below.
-  Before that: phase 5 (SLK-009, 3-second notice and replacement): see
-  the phase 5 entry below. Before that: phase 4.7 (log level from
+- Last completed: 5.5.2 (blocks-capable Slack client): `b6da38d`, see
+  the 5.5.2 entry below. Before that: 5.5.1 (message model and pure
+  formatter in Application, SLK-010/012/013): `ab3ded4`, see the 5.5.1
+  entry below. Before that: phase 5 (SLK-009, 3-second notice and
+  replacement): see the phase 5 entry below. Before that: phase 4.7 (log level from
   appsettings): `7ae43d4` (level from the `LogSink` section), `56d4bc3`
   (settings table out of the model), `5e57b1e` (migration dropping
   `scb.Settings`), `9ec8591` (README and appsettings), `bbfe0f4`
@@ -443,6 +444,24 @@ SentReminders are in scope.)
   4,000, "..." only when trimmed, never splitting an escape or a
   grapheme (SLK-012). 14 new tests cite SLK-010/012/013; gate green
   (0 warnings, 386 tests, 0 failed, format clean). Box ticked.
-- Next up: phase 5.5.2 (blocks-capable Slack client), on the
+- Phase 5.5.2: 2027-01-01, `b6da38d`. `ISlackClient.SendMessageAsync`
+  and `UpdateMessageAsync` now take a `SlackMessagePart` instead of a
+  raw string. `SlackClient` maps Markdown segments to MarkdownBlock and
+  PlainText segments to a SectionBlock with a plain TextObject, so
+  calendar data (reminders, the slow-answer notice) creates no links or
+  mentions (SLK-013), and always sets `Text` from the part's escaped
+  text for mobile notifications (SLK-012); the ts return and the
+  ANN-010 exception mapping are unchanged, and `chat.postMessage` and
+  `chat.update` carry the same blocks and text. Existing callers wrap
+  their text in one segment: LLM answers and the calendar-failure
+  fallback as Markdown, the slow-answer notice and the reminders as
+  PlainText (5.5.3/5.5.4 switch them to BuildAnswer/BuildReminder).
+  `SlackClientTests` assert the exact request objects (block type and
+  content, text, channel, thread, ts) for both send and update;
+  `HandleSlackMessageTests` and `SendAnnouncementsTests` are ported to
+  the part-typed contract. No SlackNet type leaks into Application.
+  Gate green (0 warnings, 389 tests, 0 failed, format clean).
+  Box ticked.
+- Next up: phase 5.5.3 (answer send sequence via BuildAnswer), on the
   owner's go-ahead.
 - Open questions: none.
