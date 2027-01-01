@@ -91,22 +91,6 @@ namespace SlackCalendarBot.Infrastructure.Migrations
 
                     b.ToTable("LogEntries", "scb");
                 });
-
-            modelBuilder.Entity("SlackCalendarBot.Domain.Logging.Setting", b =>
-                {
-                    b.Property<string>("Key")
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<string>("Value")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.HasKey("Key");
-
-                    b.ToTable("Settings", "scb");
-                });
 #pragma warning restore 612, 618
         }
     }
