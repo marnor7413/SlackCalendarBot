@@ -326,7 +326,9 @@ SentReminders are in scope.)
   warnings, 372 tests, 0 failed, format clean) before each commit.
   Notice language: the owner chose the fixed Swedish notice over
   SLK-009's "member's language" for this fixed notice — flag raised in
-  the final report, rule files untouched. Box ticked.
+  the final report, rule files untouched. Box ticked. Owner confirmed
+  live 2027-01-01: the "wait a minute" text appeared and was replaced
+  with the answer.
 - Next up: phase 6 (wiring, docs, final check). Starts only with the
   owner's go-ahead.
 - Open questions: none.
