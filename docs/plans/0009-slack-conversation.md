@@ -209,7 +209,7 @@ Phases added 2026-12-31 from live testing of phase 4, owner-approved:
       is never captured); all existing logging tests pass; gate green;
       the owner confirms the idle bot stays quiet in Slack.
 
-- [ ] 4.7 Log level from appsettings, remove the Settings table
+- [x] 4.7 Log level from appsettings, remove the Settings table
     - Goal: the minimum stored log level moves to a dedicated
       `LogSink:MinimumLevel` section in appsettings (owner chose the
       dedicated section: console and stored levels stay independent),
@@ -259,8 +259,12 @@ SentReminders are in scope.)
 
 ## Status
 
-- Last completed: phase 4, all steps 4.1–close out (4.1 `bb3660e`,
-  4.2 `e14ed68`, 4.3 `8a5de77`, 4.4 `d95295a`, close out `a58b9fc`).
+- Last completed: phase 4.7 (log level from appsettings): `7ae43d4`
+  (level from the `LogSink` section), `56d4bc3` (settings table out of
+  the model), `5e57b1e` (migration dropping `scb.Settings`), `9ec8591`
+  (README and appsettings), `bbfe0f4` (LOG-004 Active, LOG-002 Retired,
+  citations flipped). Before that: 4.6 from `c2216ff` (close out
+  `b831869`) and 4.5 (see the entries below).
 - Phase 4.5: first attempt (`397c177`, one capability line) failed live;
   the owner chose "strengthen instruction" over a code guard. Rework
   `bdd850c` shipped the create/change/delete purpose-keeping reply,
@@ -287,7 +291,18 @@ SentReminders are in scope.)
   description question plus the English upcoming-events list work —
   box ticked, LOG-003 activated. Next: phase 4.7 (LOG-004) on the
   owner's go-ahead.
-- Queued behind 4.5: phase 4.6 (break the log sink's self-loop), then
-  phase 4.7 (log level from appsettings, Settings table removed). Phase 5
-  (SLK-009) starts only after, with the owner's go-ahead.
+- Phase 4.7: the minimum stored level now comes from the
+  `LogSink:MinimumLevel` section (typed options with monitor, default
+  Warning) instead of a per-batch SELECT; the `Settings` table is gone —
+  `Setting` entity, configuration, `DbSet`, and the drop migration of
+  `scb.Settings`, while the applied `AddLogEntriesAndSettings`
+  migration stays untouched; `LogSinkWorkerTests` rewritten
+  options-based, red-then-green; gate green on every commit. The owner
+  ran the migration against the shared database and confirmed the bot
+  starts and stores at the chosen level (2027-01-01). On the owner's
+  explicit approval the statuses flipped: LOG-002 Retired
+  (2027-01-01, replaced by LOG-004), LOG-004 Active — rule file and
+  code/test citations in the same commit, `bbfe0f4`. Box ticked.
+- Next up: phase 5 (SLK-009, 3-second notice and replacement). Starts
+  only with the owner's go-ahead.
 - Open questions: none.
