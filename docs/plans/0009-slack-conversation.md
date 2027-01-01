@@ -235,7 +235,7 @@ Phases added 2026-12-31 from live testing of phase 4, owner-approved:
       migration SQL reviewed before commit; the owner runs the migration
       and confirms the bot starts and stores at the chosen level.
 
-- [ ] 5. SLK-009: 3-second notice and replacement
+- [x] 5. SLK-009: 3-second notice and replacement
     - Goal: while an answer is in progress, if it is still not ready after
       3 seconds the bot posts "Ett ögonblick, jag kollar..." (member's
       language) in the thread and replaces it with the answer when it is
@@ -259,12 +259,14 @@ SentReminders are in scope.)
 
 ## Status
 
-- Last completed: phase 4.7 (log level from appsettings): `7ae43d4`
-  (level from the `LogSink` section), `56d4bc3` (settings table out of
-  the model), `5e57b1e` (migration dropping `scb.Settings`), `9ec8591`
-  (README and appsettings), `bbfe0f4` (LOG-004 Active, LOG-002 Retired,
-  citations flipped). Before that: 4.6 from `c2216ff` (close out
-  `b831869`) and 4.5 (see the entries below).
+- Last completed: phase 5 (SLK-009, 3-second notice and replacement):
+  see the phase 5 entry below. Before that: phase 4.7 (log level from
+  appsettings): `7ae43d4` (level from the `LogSink` section), `56d4bc3`
+  (settings table out of the model), `5e57b1e` (migration dropping
+  `scb.Settings`), `9ec8591` (README and appsettings), `bbfe0f4`
+  (LOG-004 Active, LOG-002 Retired, citations flipped). Before that:
+  4.6 from `c2216ff` (close out `b831869`) and 4.5 (see the entries
+  below).
 - Phase 4.5: first attempt (`397c177`, one capability line) failed live;
   the owner chose "strengthen instruction" over a code guard. Rework
   `bdd850c` shipped the create/change/delete purpose-keeping reply,
@@ -303,6 +305,28 @@ SentReminders are in scope.)
   explicit approval the statuses flipped: LOG-002 Retired
   (2027-01-01, replaced by LOG-004), LOG-004 Active — rule file and
   code/test citations in the same commit, `bbfe0f4`. Box ticked.
-- Next up: phase 5 (SLK-009, 3-second notice and replacement). Starts
-  only with the owner's go-ahead.
+- Phase 5: SLK-009 slow-answer notice and replacement (2027-01-01).
+  Three commits: `871585f` (log category gate moved into
+  `CreateLogger`), `cb1d68d` (`SendMessageAsync` returns the sent
+  message's ts; new `UpdateMessageAsync` with the ANN-010 semantics;
+  `SlackSendFailedException` and the definite
+  `SlackUpdateFailedException`), `47a22c9` (the use case: if the
+  answer is not ready within 3 s it posts the fixed notice "Ett
+  ögonblick, jag kollar..." — never threaded in a DM (SLK-010), in
+  the question's thread in a channel (SLK-003) — and replaces it with
+  the answer; a failed notice send falls back to the normal answer
+  path; a definite replace failure resends the answer once, an unknown
+  outcome is only logged (ANN-010); the handlers no longer send when
+  the use case says `HandlerMustNotSend`; the deterministic
+  `ExpiredWindowTimeProvider` fake drives the 3-second window).
+  Owner's five cases: cases 1, 2, 3a, 3b and 5 are covered by the new
+  tests; case 4's calendar half by the new DM/channel Theory test, and
+  its LLM half was already covered by the existing LLM-011 composer
+  contract ("a failed composition never throws"). Gate green (0
+  warnings, 372 tests, 0 failed, format clean) before each commit.
+  Notice language: the owner chose the fixed Swedish notice over
+  SLK-009's "member's language" for this fixed notice — flag raised in
+  the final report, rule files untouched. Box ticked.
+- Next up: phase 6 (wiring, docs, final check). Starts only with the
+  owner's go-ahead.
 - Open questions: none.
