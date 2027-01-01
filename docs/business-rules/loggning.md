@@ -22,4 +22,10 @@ Recording what happens when the bot runs.
 - Rule: The bookkeeping lines the log emits about itself, such as "Dropped N log line(s)", are always shown on the console and never written to the stored log.
 - Why: On 2027-01-01, while the bot sat idle for around five minutes, such a line was stored again, and storing it re-triggered the same drop note, so a single line looped into hundreds of database accesses. Keeping the log's own lines out of the stored log stops the loop at its source, and the owner still sees the line on the console.
 
+### LOG-004: Minimum stored log level is a configuration setting
+- Status: Proposed
+- Added: 2027-01-01
+- Rule: The minimum level of the bot's own log lines that are stored in the database is set by the `LogSink:MinimumLevel` configuration option, defaulting to warnings and errors. The owner changes it by editing the configuration file, without a code change or a restart, and it stays independent of the console's log level.
+- Why: It keeps the level next to the rest of the bot's configuration — versioned and reviewable — instead of in a database row the bot had to read on every batch, and lets the console and the stored log stay independent while still leaving the owner free to adjust how much is recorded.
+
 ## Retired rules

@@ -70,6 +70,12 @@ The host also binds the `Llm` configuration section:
 | `Llm:Timeout` | No | Time allowed per LLM call (default `00:00:30`); on timeout the fixed template is sent |
 | `Llm:MaxCharacters` | No | Maximum length of the LLM text (default `300`); over length the fixed template is sent |
 
+The host also binds the `LogSink` configuration section:
+
+| Key | Required | Meaning |
+|---|---|---|
+| `LogSink:MinimumLevel` | No | Minimum level of the bot's own log lines stored in the database (default `Warning`); independent of the console's `Logging:LogLevel` |
+
 The host also reads the `ConnectionStrings` configuration section:
 
 | Key | Required | Meaning |
