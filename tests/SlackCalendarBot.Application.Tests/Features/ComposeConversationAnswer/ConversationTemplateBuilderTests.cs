@@ -30,6 +30,16 @@ public class ConversationTemplateBuilderTests
     }
 
     [Fact]
+    public void Build_WhenEventHasDescription_ListsItsDescription_Llm013()
+    {
+        var @event = Event("Städdag") with { Description = "Medbring egen städutrustning." };
+        var facts = Facts(@event);
+        var text = ConversationTemplateBuilder.Build(facts);
+
+        Assert.Equal("Kommande händelser:\nStäddag — måndag 11 jan, kl. 18:00–20:00, Föreningshuset, beskrivning: Medbring egen städutrustning.", text);
+    }
+
+    [Fact]
     public void Build_WhenEventWithoutPlace_OmitsPlace_Llm011()
     {
         var facts = Facts(Event("Kollo", place: null));

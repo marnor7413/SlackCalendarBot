@@ -78,4 +78,10 @@ How the LLM speaks, what it may calculate, and which tools it has.
 - Rule: Until the bot can create, change or delete calendar events, a request to do so is out of purpose and gets the fixed purpose-keeping reply of LLM-009 in the member's language. The LLM must decide this like any other out-of-purpose question and answer with the exact OUT_OF_PURPOSE marker; the instructions name the create, change and delete case explicitly, with a concrete example, and list it as an OUT_OF_PURPOSE trigger case so the model cannot treat it as an event question.
 - Why: In the live test of 2026-12-31 the bot answered a creation request from the event list, twice. The first instruction stated that creating was not possible, but the OUT_OF_PURPOSE trigger only covered questions about something other than events; the model answered from the event list instead. Creation does not exist yet, so the member should get the stable, owner-approved reply, and the trigger must name the case explicitly.
 
+### LLM-013: Detail questions are answered directly
+- Status: Proposed
+- Added: 2027-01-01
+- Rule: When the member asks about a detail of an event, such as its description, the bot answers that question directly in the member's language (LLM-001) instead of repeating the event list: it names the event, gives the stored detail when the event has one (LLM-002, LLM-007), and says plainly that it has none for events without that detail.
+- Why: In the live test of 2026-12-31 the bot answered "har någon av dem en beskrivning?" with the same bare event list, and the owner asked for a freer, direct answer; the descriptions were also missing from the facts, leaving the LLM (LLM-007) no material to answer from.
+
 ## Retired rules

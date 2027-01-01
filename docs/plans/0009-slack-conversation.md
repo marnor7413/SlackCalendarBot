@@ -137,20 +137,38 @@ Owner decisions (2026-12-31, after live testing of phase 4):
 
 Phases added 2026-12-31 from live testing of phase 4, owner-approved:
 
-- [ ] 4.5 Purpose-keeping reply for creation/change/delete requests
+- [ ] 4.5 Purpose-keeping reply for creation/change/delete requests, and
+      direct answers to event detail questions
     - Goal: until the creation slice is built, a request in Slack to
       create, change or delete an event is out of purpose and gets the
       fixed purpose-keeping reply (LLM-009). Cause: the LLM instructions
       never say creating, changing or deleting is not possible, so the
       model answered from the event list. Fix: one instruction line
       stating it, plus LLM-012 as Proposed in `llm.md` (owner activates).
-    - Affected files: `Instructions()` in
+      Also, from the same live test: a detail question such as "har någon
+      av dem en beskrivning?" got the same bare event list; the owner
+      asked for a freer, direct answer. Cause: `ConversationEventFacts`
+      dropped `CalendarEvent.Description`, so the facts — the LLM's only
+      material (LLM-007) — had no descriptions at all. Fix: carry the
+      description in the facts and the two display paths (LLM material
+      and the Swedish template fallback), add one instruction line
+      telling the model to answer a detail question directly, naming the
+      event, saying when it has no description; LLM-013 as Proposed in
+      `llm.md` (owner activates). The validator stays unchanged: with
+      events in the facts an answer must still name a real event, which
+      the instruction now steers the model to do.
+    - Affected files: `Instructions()`, `EventLine()` in
       `src/SlackCalendarBot.Infrastructure/Llm/LlmConversationAnswerComposer.cs`;
-      `LlmConversationAnswerComposerTests.cs`; LLM-012 in
-      `docs/business-rules/llm.md`.
-    - Verification: new test first, red (instructions lack the statement)
-      then green; gate green; the owner re-runs the live Slack DM that
-      previously got the event list.
+      `ConversationFacts.cs` (Description on the record + mapping in
+      `Create`); `ConversationTemplateBuilder.cs` (`EventTail` carries the
+      description); `LlmConversationAnswerComposerTests.cs`,
+      `ConversationFactsTests.cs`, `ConversationTemplateBuilderTests.cs`;
+      LLM-012 and LLM-013 in `docs/business-rules/llm.md`.
+    - Verification: red then green for each rule — facts map the
+      description (Application.Tests), the template lists it, and the
+      LLM instructions carry the description and name the direct-answer
+      case (Infrastructure.Tests); gate green; the owner re-runs the
+      live Slack DM for the creation request and the description question.
 
 - [ ] 4.6 Break the log sink's self-loop
     - Goal: the sink's own "Dropped N log line(s) (LOG-002)" console line
@@ -222,8 +240,13 @@ SentReminders are in scope.)
   the owner chose "strengthen instruction" over a code guard. Rework
   `bdd850c`: the OUT_OF_PURPOSE trigger now names the create/change/
   delete case explicitly, with the concrete example that failed; test
-  red first, then green; gate green. Checkbox stays open until the
-  owner re-runs the live Slack DM. After confirmation: tick it and start
+  red first, then green; gate green. The same live test also failed the
+  detail question ("har någon av dem en beskrivning?" got the bare event
+  list): `Description` is now on the facts, the template and the LLM
+  material, plus a direct-answer instruction (LLM-013 Proposed), commits
+  `b749d22` onward; all new tests red-then-green; gate green. Checkbox
+  stays open until the owner re-runs the live Slack DM (creation request
+  and description question). After confirmation: tick it and start
   phase 4.6.
 - Queued behind 4.5: phase 4.6 (break the log sink's self-loop), then
   phase 4.7 (log level from appsettings, Settings table removed). Phase 5

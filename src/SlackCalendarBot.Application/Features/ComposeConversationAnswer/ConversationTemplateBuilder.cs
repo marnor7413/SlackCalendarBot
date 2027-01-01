@@ -27,7 +27,7 @@ public static class ConversationTemplateBuilder
         return string.Join("\n", lines);
     }
 
-    // Like the reminder template: the time if there is one, then the place, place last.
+    // Like the reminder template: the time if there is one, then the place, then the description if there is one.
     private static string EventTail(ConversationEventFacts eventFacts)
     {
         var tail = string.Empty;
@@ -39,6 +39,11 @@ public static class ConversationTemplateBuilder
         if (eventFacts.Place is not null)
         {
             tail += $", {eventFacts.Place}";
+        }
+
+        if (!string.IsNullOrWhiteSpace(eventFacts.Description))
+        {
+            tail += $", beskrivning: {eventFacts.Description}";
         }
 
         return tail;

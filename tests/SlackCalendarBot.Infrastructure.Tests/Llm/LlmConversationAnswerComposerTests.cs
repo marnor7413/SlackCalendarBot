@@ -76,6 +76,30 @@ public sealed class LlmConversationAnswerComposerTests
     }
 
     [Fact]
+    public async Task ComposeAsync_InstructionsGiveDescriptions_AndAnswerDetailQuestionsDirectly_Llm013()
+    {
+        var baseFacts = Facts();
+        var facts = baseFacts with
+        {
+            Events =
+            [
+                baseFacts.Events[0] with { Description = "Provan hålls i kyrkans matsal." }
+            ]
+        };
+        var client = new FakeChatClient(ValidText);
+        var composer = Composer(client);
+
+        _ = await composer.ComposeAsync(facts, CancellationToken.None);
+
+        // The facts given to the LLM must carry the event's stored description (LLM-007 material, LLM-013).
+        Assert.Contains("beskrivning: Provan hålls i kyrkans matsal.", client.Instructions);
+        // A detail question, for example about descriptions, is answered directly naming the event, instead of repeating the list (LLM-013).
+        Assert.Contains("svara direkt på just den frågan", client.Instructions);
+        Assert.Contains("namnge händelsen", client.Instructions);
+        Assert.Contains("inte har beskrivning", client.Instructions);
+    }
+
+    [Fact]
     public async Task ComposeAsync_WhenTextIsNotUnderstoodSwedishMarker_SendsFixedSwedishReply_Slk008()
     {
         var facts = Facts();

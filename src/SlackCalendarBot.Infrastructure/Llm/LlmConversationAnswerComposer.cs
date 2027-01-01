@@ -12,7 +12,8 @@ namespace SlackCalendarBot.Infrastructure.Llm;
 /// (LLM-004). The facts are given to the LLM in its instructions and are its only material (LLM-007);
 /// every date, time and number calculation goes through the <see cref="DateMathTool"/> (LLM-005) and the
 /// <see cref="CalculatorTool"/> (LLM-006, LLM-008), never the LLM itself. The answer is in the member's
-/// language (LLM-001), short and plain (LLM-010). An out-of-purpose question gets the fixed, owner-approved
+/// language (LLM-001), short and plain (LLM-010). A detail question about an event is answered directly, naming
+/// the event and its stored description, or saying it has none (LLM-013). An out-of-purpose question gets the fixed, owner-approved
 /// purpose-keeping reply (LLM-009); until the creation slice exists, creating, changing or deleting an event
 /// is out of purpose too (LLM-012). An empty answer, text that fails validation, a timeout or any failure
 /// always fall back to the Swedish template (LLM-011). A composition never throws, because the member's
@@ -87,6 +88,7 @@ public sealed class LlmConversationAnswerComposer : IConversationAnswerComposer
             Använd uteslutande de fakta från kalendern nedan — ingen egen kunskap och inga gissningar. Vet du inte, så säg det.
             Räkna aldrig själv: alla beräkningar av dagar, veckor, månader, veckodagar och tider gör du med verktygen.
             Beräkningar på datum och tid går alltid till datum- och tidsverktygen. Kalkylatortyget används enbart för räkneoperationer kopplade till en händelse.
+            Om frågan handlar om detaljer kring en händelse, som dess beskrivning, svara direkt på just den frågan: namnge händelsen och ange dess beskrivning, eller säg att händelsen inte har beskrivning — istället för att bara upprepa händelselistan.
             Håll svaret till högst {_options.MaxCharacters} tecken.
             Du kan inte skapa, ändra eller ta bort händelser, till exempel i en begäran som 'Kan du skapa en ny händelse?'. En sådan begäran är utanför botens syfte.
             Om frågan handlar om något annat än föreningens händelser, eller om en begäran att skapa, ändra eller ta bort en händelse, svara med exakt OUT_OF_PURPOSE:SWEDISH om frågan är på svenska, annars med exakt OUT_OF_PURPOSE:ENGLISH — utan någon annan text.
@@ -115,7 +117,8 @@ public sealed class LlmConversationAnswerComposer : IConversationAnswerComposer
 
     private static string EventLine(ConversationEventFacts @event)
     {
-        var display = string.Join(", ", new[] { @event.WeekdayDate, @event.Time, @event.Place }.Where(part => part is not null));
+        var description = string.IsNullOrWhiteSpace(@event.Description) ? null : $"beskrivning: {@event.Description}";
+        var display = string.Join(", ", new[] { @event.WeekdayDate, @event.Time, @event.Place, description }.Where(part => part is not null));
         var iso = new List<string>(4) { $"dag: {@event.IsoDate}" };
         if (@event.StartIso is not null)
         {
