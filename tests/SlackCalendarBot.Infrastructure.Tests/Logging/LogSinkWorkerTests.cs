@@ -3,7 +3,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using NSubstitute;
 using SlackCalendarBot.Domain.Logging;
+using SlackCalendarBot.Infrastructure.Configuration;
 using SlackCalendarBot.Infrastructure.Logging;
 using SlackCalendarBot.Infrastructure.Persistence;
 using SlackCalendarBot.Infrastructure.Tests.Persistence;
@@ -18,14 +21,14 @@ public sealed class LogSinkWorkerTests : MsSqlTestBase
     private static readonly TimeSpan DrainTimeout = TimeSpan.FromSeconds(10);
 
     [Fact]
-    public async Task Persist_NoStoredLevel_FallsBackToWarning()
+    public async Task Persist_DefaultMinimumLevel_StoresWarningAndError()
     {
-        // Arrange (LOG-002: no stored level means the threshold falls back to warning)
+        // Arrange (LOG-002: the default minimum level is warning)
         using var _ = await CreateDbContextAsync();
 
         var options = await CreateDbContextOptionsAsync();
         var buffer = new LogLineBuffer();
-        var worker = CreateWorker(options, buffer);
+        var worker = CreateWorker(options, buffer, LogLevel.Warning);
         var exception = new Exception("boom");
 
         // Act
@@ -49,22 +52,14 @@ public sealed class LogSinkWorkerTests : MsSqlTestBase
     }
 
     [Fact]
-    public async Task Persist_InformationStoredLevel_AlsoPersistsInformation()
+    public async Task Persist_InformationMinimumLevel_AlsoStoresInformation()
     {
-        // Arrange (LOG-002: the owner has stored Information as the minimum level)
-        using (var setup = await CreateDbContextAsync())
-        {
-            setup.Settings.Add(new Setting
-            {
-                Key = LogLineFilter.LogLevelSettingKey,
-                Value = LogLevel.Information.ToString()
-            });
-            await setup.SaveChangesAsync(TestContext.Current.CancellationToken);
-        }
+        // Arrange (LOG-002: the owner has set Information as the minimum level in the LogSink section)
+        using var _ = await CreateDbContextAsync();
 
         var options = await CreateDbContextOptionsAsync();
         var buffer = new LogLineBuffer();
-        var worker = CreateWorker(options, buffer);
+        var worker = CreateWorker(options, buffer, LogLevel.Information);
 
         // Act
         await StartAndEnqueueAsync(worker, buffer, new LogLine[]
@@ -83,15 +78,23 @@ public sealed class LogSinkWorkerTests : MsSqlTestBase
 
     private static LogSinkWorker CreateWorker(
         DbContextOptions<AnnouncementDbContext> options,
-        LogLineBuffer buffer)
+        LogLineBuffer buffer,
+        LogLevel minimumLevel)
     {
         var services = new ServiceCollection();
         services.AddScoped(_ => new AnnouncementDbContext(options));
+        var optionsMonitor = Substitute.For<IOptionsMonitor<LogSinkOptions>>();
+        optionsMonitor.CurrentValue.Returns(new LogSinkOptions { MinimumLevel = minimumLevel });
+        services.AddSingleton<IOptionsMonitor<LogSinkOptions>>(optionsMonitor);
         var provider = services.BuildServiceProvider();
         var scopeFactory = provider.GetRequiredService<IServiceScopeFactory>();
 
         // The container exposes IServiceScopeFactory, so the worker opens a scope per write.
-        return new LogSinkWorker(scopeFactory, buffer, NullLogger<LogSinkWorker>.Instance);
+        return new LogSinkWorker(
+            scopeFactory,
+            buffer,
+            provider.GetRequiredService<IOptionsMonitor<LogSinkOptions>>(),
+            NullLogger<LogSinkWorker>.Instance);
     }
 
     private static async Task StartAndEnqueueAsync(LogSinkWorker worker, LogLineBuffer buffer, LogLine[] lines)

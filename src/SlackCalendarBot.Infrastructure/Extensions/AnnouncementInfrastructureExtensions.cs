@@ -20,6 +20,10 @@ public static class AnnouncementInfrastructureExtensions
             .Bind(configuration.GetSection(AnnouncementsOptions.Section))
             .ValidateOnStart();
 
+        services.AddOptions<LogSinkOptions>()
+            .Bind(configuration.GetSection(LogSinkOptions.Section))
+            .ValidateOnStart();
+
         services.AddSingleton<IValidateOptions<AnnouncementsOptions>, AnnouncementsOptionsValidator>();
 
         var connectionString = configuration.GetConnectionString("SlackCalendarBot");

@@ -3,35 +3,40 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using SlackCalendarBot.Domain.Logging;
+using SlackCalendarBot.Infrastructure.Configuration;
 using SlackCalendarBot.Infrastructure.Persistence;
 
 namespace SlackCalendarBot.Infrastructure.Logging;
 
 /// <summary>
 /// Persists the bot's own log entries (LOG-001) from the <see cref="LogLineBuffer"/> to
-/// the database, in batches for each burst of lines. The minimum level (LOG-002) is
-/// re-read from the settings table on every write, so the owner can raise or lower it
-/// while the bot runs. A failed write drops the batch and logs the failure — a lost log
-/// is acceptable, a stalled bot is not.
+/// the database, in batches for each burst of lines. The minimum level (LOG-002) comes
+/// from the LogSink configuration section and is re-read on every write, so the owner
+/// can raise or lower it while the bot runs. Lines below the minimum level are dropped
+/// without touching the database. A failed write drops the batch and logs the failure —
+/// a lost log is acceptable, a stalled bot is not.
 /// </summary>
 public sealed class LogSinkWorker : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly LogLineBuffer _buffer;
+    private readonly IOptionsMonitor<LogSinkOptions> _options;
     private readonly ILogger<LogSinkWorker> _logger;
 
     public LogSinkWorker(
         IServiceScopeFactory scopeFactory,
         LogLineBuffer buffer,
+        IOptionsMonitor<LogSinkOptions> options,
         ILogger<LogSinkWorker> logger)
     {
         _scopeFactory = scopeFactory;
         _buffer = buffer;
+        _options = options;
         _logger = logger;
     }
 
@@ -52,7 +57,7 @@ public sealed class LogSinkWorker : BackgroundService
                 if (stored < lines.Count)
                 {
                     _logger.LogInformation(
-                        "Dropped {DroppedCount} log line(s) below the stored minimum level (LOG-002)",
+                        "Dropped {DroppedCount} log line(s) below the minimum level (LOG-002)",
                         lines.Count - stored);
                 }
             }
@@ -84,14 +89,7 @@ public sealed class LogSinkWorker : BackgroundService
 
     private async Task<int> PersistAsync(List<LogLine> lines, CancellationToken cancellationToken)
     {
-        await using var scope = _scopeFactory.CreateAsyncScope();
-        var context = scope.ServiceProvider.GetRequiredService<AnnouncementDbContext>();
-
-        var setting = await context.Settings
-            .AsNoTracking()
-            .FirstOrDefaultAsync(s => s.Key == LogLineFilter.LogLevelSettingKey, cancellationToken)
-            .ConfigureAwait(false);
-        var threshold = LogLineFilter.ResolveThreshold(setting?.Value);
+        var threshold = _options.CurrentValue.MinimumLevel;
 
         var entries = lines
             .Where(line => line.Level >= threshold)
@@ -110,6 +108,9 @@ public sealed class LogSinkWorker : BackgroundService
         {
             return 0;
         }
+
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<AnnouncementDbContext>();
 
         context.LogEntries.AddRange(entries);
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
