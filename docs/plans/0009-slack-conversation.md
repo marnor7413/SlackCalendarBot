@@ -269,14 +269,14 @@ SentReminders are in scope.)
   OUT_OF_PURPOSE trigger clause gone; the general LLM-009 reply
   stays. The detail-question half is done: `Description` is now on
   the facts, the template and the LLM material, plus a direct-answer
-  instruction (LLM-013 Proposed), commits `b749d22` onward; all new
+  instruction (LLM-013, Active), commits `b749d22` onward; all new
   tests red-then-green; gate green. The one-liner event list (English
   one-liner vs Swedish bullets) got the one-event-per-line
-  instruction line (LLM-014 Proposed, `ca8a129`). Owner confirmed the
+  instruction line (LLM-014, Active, `ca8a129`). Owner confirmed the
   live retest (description question and the upcoming-events list in
-  Swedish and English) 2027-01-01 — checkbox ticked. Awaiting: owner
-  activation of LLM-013 and LLM-014. Next: phase 4.6 (log sink
-  self-loop) on the owner's go-ahead.
+  Swedish and English) 2027-01-01 — checkbox ticked, LLM-013 and
+  LLM-014 activated. Next: phase 4.6 (log sink self-loop) on the
+  owner's go-ahead.
 - Queued behind 4.5: phase 4.6 (break the log sink's self-loop), then
   phase 4.7 (log level from appsettings, Settings table removed). Phase 5
   (SLK-009) starts only after, with the owner's go-ahead.
