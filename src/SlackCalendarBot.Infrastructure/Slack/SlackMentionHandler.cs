@@ -34,12 +34,16 @@ public sealed class SlackMentionHandler : IEventHandler<AppMention>
                 ChannelId: appMention.Channel,
                 IsPrivateMessage: false,
                 IsMention: true,
-                ThreadId: appMention.ThreadTs,
+                // A top-level mention is its own thread anchor, so a slow-answer notice posted for it
+                // must go to the same place the reply below would (SLK-009)
+                ThreadId: appMention.ThreadTs ?? appMention.Ts,
                 Text: appMention.Text);
 
             var response = await _useCase.ExecuteAsync(request, CancellationToken.None);
 
-            if (response.ShouldReply)
+            // SLK-004: the use case may already have put the answer into Slack (SLK-009 slow path),
+            // in which case sending it again would be a duplicate
+            if (response.ShouldReply && !response.HandlerMustNotSend)
             {
                 _logger.LogInformation("SlackMentionHandler: Decided to reply to mention in {Channel}", appMention.Channel);
                 await _slackClient.SendMessageAsync(
