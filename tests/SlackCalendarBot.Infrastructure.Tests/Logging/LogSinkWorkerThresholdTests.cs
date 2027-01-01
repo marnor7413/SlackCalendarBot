@@ -21,7 +21,7 @@ public sealed class LogSinkWorkerThresholdTests
     [Fact]
     public async Task Persist_LineBelowMinimumLevel_DatabaseIsNeverOpened()
     {
-        // Arrange (LOG-002: the default minimum level is warning, so an information line is below it).
+        // Arrange (LOG-004: the default minimum level is warning, so an information line is below it).
         // A batch below the minimum level must be dropped without ever opening a database;
         // the registered context therefore fails the test if the worker reaches it.
         var buffer = new LogLineBuffer();

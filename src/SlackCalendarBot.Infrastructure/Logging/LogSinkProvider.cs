@@ -5,7 +5,7 @@ namespace SlackCalendarBot.Infrastructure.Logging;
 /// <summary>
 /// A sink that accepts the bot's own log categories (LOG-001) and hands them to the
 /// <see cref="LogLineBuffer"/>. Enqueueing never blocks the caller, so a failing database
-/// can never stall Slack's reply path. The owner's minimum level (LOG-002) is applied by
+/// can never stall Slack's reply path. The owner's minimum level (LOG-004) is applied by
 /// the worker at write time, because it is the only part that can read the database.
 /// </summary>
 public sealed class LogSinkProvider : ILoggerProvider

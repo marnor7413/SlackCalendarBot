@@ -6,7 +6,7 @@ namespace SlackCalendarBot.Infrastructure.Logging;
 /// <summary>
 /// Decides whether a log line may be stored.
 /// LOG-001: only the bot's own log categories enter the stored log.
-/// LOG-002: the threshold is the owner-configured minimum level (LogSink section).
+/// LOG-004: the threshold is the owner-configured minimum level (LogSink section).
 /// LOG-003: the sink's own diagnostics stay console-only, so a "Dropped N log line(s)"
 /// line never re-enters the buffer the sink is about to drain.
 /// </summary>

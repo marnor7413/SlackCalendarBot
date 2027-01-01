@@ -23,7 +23,7 @@ public sealed class LogSinkWorkerTests : MsSqlTestBase
     [Fact]
     public async Task Persist_DefaultMinimumLevel_StoresWarningAndError()
     {
-        // Arrange (LOG-002: the default minimum level is warning)
+        // Arrange (LOG-004: the default minimum level is warning)
         using var _ = await CreateDbContextAsync();
 
         var options = await CreateDbContextOptionsAsync();
@@ -40,7 +40,7 @@ public sealed class LogSinkWorkerTests : MsSqlTestBase
         });
         var entries = await WaitForStoredEntriesAsync(worker, buffer, options, expectedCount: 2);
 
-        // Assert: the informational line is dropped, warning and error are persisted (LOG-002).
+        // Assert: the informational line is dropped, warning and error are persisted (LOG-004).
         Assert.All(entries, entry => Assert.NotEqual(Guid.Empty, entry.Id));
         Assert.All(entries, entry => Assert.Equal(When, entry.RecordedAtUtc));
 
@@ -54,7 +54,7 @@ public sealed class LogSinkWorkerTests : MsSqlTestBase
     [Fact]
     public async Task Persist_InformationMinimumLevel_AlsoStoresInformation()
     {
-        // Arrange (LOG-002: the owner has set Information as the minimum level in the LogSink section)
+        // Arrange (LOG-004: the owner has set Information as the minimum level in the LogSink section)
         using var _ = await CreateDbContextAsync();
 
         var options = await CreateDbContextOptionsAsync();

@@ -62,7 +62,7 @@ public sealed class LogSinkProviderTests
         var logger = provider.CreateLogger(category);
 
         // Act: the line that caused the self-loop — a "Dropped N log line(s)" below the stored minimum level.
-        logger.LogInformation("Dropped {DroppedCount} log line(s) below the stored minimum level (LOG-002)", 1);
+        logger.LogInformation("Dropped {DroppedCount} log line(s) below the stored minimum level (LOG-004)", 1);
 
         // Assert
         Assert.False(buffer.Reader.TryRead(out var _));

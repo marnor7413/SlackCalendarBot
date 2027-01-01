@@ -38,7 +38,7 @@ public static class AnnouncementInfrastructureExtensions
         services.AddScoped<ISentReminderRepository, SentReminderRepository>();
 
         // LOG-001: only the bot's own log categories are stored (the sink filters).
-        // LOG-002: the minimum level comes from the settings table, re-read on every write.
+        // LOG-004: the minimum level comes from the LogSink configuration section, re-read on every write.
         // The provider only buffers the rows; LogSinkWorker persists them, so a database
         // failure can never stop Slack's reply path.
         var logLineBuffer = new LogLineBuffer();

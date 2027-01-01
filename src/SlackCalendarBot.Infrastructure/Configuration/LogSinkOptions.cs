@@ -10,7 +10,7 @@ public sealed record LogSinkOptions
     public const string Section = "LogSink";
 
     /// <summary>
-    /// The minimum level of the bot's own log lines that the sink persists (LOG-002).
+    /// The minimum level of the bot's own log lines that the sink persists (LOG-004).
     /// The default keeps the stored volume low: only warning and error lines.
     /// </summary>
     public LogLevel MinimumLevel { get; init; } = LogLevel.Warning;

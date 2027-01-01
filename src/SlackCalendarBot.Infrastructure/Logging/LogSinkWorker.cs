@@ -15,7 +15,7 @@ namespace SlackCalendarBot.Infrastructure.Logging;
 
 /// <summary>
 /// Persists the bot's own log entries (LOG-001) from the <see cref="LogLineBuffer"/> to
-/// the database, in batches for each burst of lines. The minimum level (LOG-002) comes
+/// the database, in batches for each burst of lines. The minimum level (LOG-004) comes
 /// from the LogSink configuration section and is re-read on every write, so the owner
 /// can raise or lower it while the bot runs. Lines below the minimum level are dropped
 /// without touching the database. A failed write drops the batch and logs the failure —
@@ -57,7 +57,7 @@ public sealed class LogSinkWorker : BackgroundService
                 if (stored < lines.Count)
                 {
                     _logger.LogInformation(
-                        "Dropped {DroppedCount} log line(s) below the minimum level (LOG-002)",
+                        "Dropped {DroppedCount} log line(s) below the minimum level (LOG-004)",
                         lines.Count - stored);
                 }
             }
