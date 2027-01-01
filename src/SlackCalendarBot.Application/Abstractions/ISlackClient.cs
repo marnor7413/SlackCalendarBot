@@ -12,13 +12,15 @@ public interface ISlackClient
     /// <param name="text">The message text.</param>
     /// <param name="threadTs">The thread to reply in, or null for a new top-level message.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The Slack timestamp (ts) of the sent message. SLK-009 uses it to replace the
+    /// "a moment" notice with the real answer.</returns>
     /// <exception cref="SlackSendFailedException">Slack answered that the message was not sent,
     /// for example because the channel does not exist (ANN-010: a definite failure the caller may retry).</exception>
     /// <remarks>
     /// Any other failure leaves the outcome unknown — the message may or may not have been delivered.
     /// Per ANN-010 the caller must not resend it.
     /// </remarks>
-    Task SendMessageAsync(string channelId, string text, string? threadTs = null, CancellationToken cancellationToken = default);
+    Task<string> SendMessageAsync(string channelId, string text, string? threadTs = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Updates the text of a message the bot already sent in a channel.

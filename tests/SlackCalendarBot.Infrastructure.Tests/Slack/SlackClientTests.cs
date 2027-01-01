@@ -13,6 +13,7 @@ public sealed class SlackClientTests
     private const string ChannelId = "C-1";
     private const string Text = "Hej";
     private const string ThreadTs = "1234.5678";
+    private const string SentTs = "8765.4321";
 
     [Fact]
     public async Task SendMessageAsync_SendsMessageWithChannelAndThread()
@@ -36,6 +37,16 @@ public sealed class SlackClientTests
         await api.Chat.Received(1).PostMessage(
             Arg.Is<Message>(message => message.Channel == ChannelId && message.Text == Text && message.ThreadTs == null),
             Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task SendMessageAsync_ReturnsTsOfSentMessage_SLK009()
+    {
+        var client = CreateClient(out _);
+
+        var ts = await client.SendMessageAsync(ChannelId, Text, ThreadTs, CancellationToken.None);
+
+        Assert.Equal(SentTs, ts);
     }
 
     [Fact]
@@ -142,7 +153,7 @@ public sealed class SlackClientTests
     {
         api = Substitute.For<ISlackApiClient>();
         api.Chat.PostMessage(Arg.Any<Message>(), Arg.Any<CancellationToken>())
-            .Returns(new PostMessageResponse { Channel = ChannelId });
+            .Returns(new PostMessageResponse { Channel = ChannelId, Ts = SentTs });
         api.Chat.Update(Arg.Any<MessageUpdate>(), Arg.Any<CancellationToken>())
             .Returns(new MessageUpdateResponse { Channel = ChannelId, Ts = ThreadTs, Text = Text });
         return new SlackClient(api);

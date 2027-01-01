@@ -13,16 +13,18 @@ public sealed class SlackClient : ISlackClient
         _apiClient = apiClient;
     }
 
-    public async Task SendMessageAsync(string channelId, string text, string? threadTs = null, CancellationToken cancellationToken = default)
+    public async Task<string> SendMessageAsync(string channelId, string text, string? threadTs = null, CancellationToken cancellationToken = default)
     {
         try
         {
-            await _apiClient.Chat.PostMessage(new Message
+            // SLK-009 needs the sent message's ts to replace the notice with the real answer.
+            var response = await _apiClient.Chat.PostMessage(new Message
             {
                 Channel = channelId,
                 Text = text,
                 ThreadTs = threadTs
             }, cancellationToken);
+            return response.Ts;
         }
         // SlackNet throws SlackException only when Slack answered ok=false: the message
         // definitely did not reach the channel, so it is safe to resend (ANN-010).
