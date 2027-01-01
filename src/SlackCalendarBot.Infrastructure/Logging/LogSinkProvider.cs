@@ -57,7 +57,9 @@ public sealed class LogSinkProvider : ILoggerProvider
             Func<TState, Exception?, string>? formatter)
         {
             // LOG-001: never store logs from another component (Slack net, the framework...).
-            if (!LogLineFilter.IsOwnedCategory(_categoryName))
+            // LOG-003: never store the sink's own diagnostics either, or they re-enter the same
+            // buffer and a dropped-line diagnostic re-triggers itself forever.
+            if (!LogLineFilter.IsOwnedCategory(_categoryName) || LogLineFilter.IsSinkCategory(_categoryName))
             {
                 return;
             }

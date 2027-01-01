@@ -26,6 +26,28 @@ public sealed class LogLineFilterTests
     }
 
     [Theory]
+    [InlineData("SlackCalendarBot.Infrastructure.Logging.LogSinkWorker")]
+    [InlineData("SlackCalendarBot.Infrastructure.Logging.LogSinkProvider")]
+    [InlineData("SlackCalendarBot.Infrastructure.Logging.LogLineBuffer")]
+    public void IsSinkCategory_SinkCategory_IsSink(string category)
+    {
+        // LOG-003: the sink's own diagnostics must stay console-only.
+        Assert.True(LogLineFilter.IsSinkCategory(category));
+    }
+
+    [Theory]
+    [InlineData("SlackCalendarBot.Application.Features.HandleSlackMessage.HandleSlackMessage")]
+    [InlineData("SlackCalendarBot.Infrastructure.Slack.SlackMessageHandler")]
+    [InlineData("SlackCalendarBot.Host.Program")]
+    [InlineData("SlackNet.SlackClient")]
+    [InlineData("")]
+    public void IsSinkCategory_NonSinkCategory_IsNotSink(string category)
+    {
+        // LOG-003: every owned category except the sink's own must remain capturable.
+        Assert.False(LogLineFilter.IsSinkCategory(category));
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
@@ -63,5 +85,12 @@ public sealed class LogLineFilterTests
     {
         // LOG-001 wins over the level: a foreign category is never stored.
         Assert.False(LogLineFilter.ShouldStore("SlackNet.SlackClient", LogLevel.Critical, LogLevel.Warning));
+    }
+
+    [Fact]
+    public void ShouldStore_SinkCategoryAboveThreshold_IsNotStored()
+    {
+        // LOG-003 wins over the level: the sink's own diagnostics are never stored.
+        Assert.False(LogLineFilter.ShouldStore("SlackCalendarBot.Infrastructure.Logging.LogSinkWorker", LogLevel.Critical, LogLevel.Warning));
     }
 }

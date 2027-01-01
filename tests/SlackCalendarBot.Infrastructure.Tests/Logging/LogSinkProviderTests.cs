@@ -51,6 +51,23 @@ public sealed class LogSinkProviderTests
         Assert.False(buffer.Reader.TryRead(out var _));
     }
 
+    [Theory]
+    [InlineData("SlackCalendarBot.Infrastructure.Logging.LogSinkWorker")]
+    [InlineData("SlackCalendarBot.Infrastructure.Logging.LogSinkProvider")]
+    [InlineData("SlackCalendarBot.Infrastructure.Logging.LogLineBuffer")]
+    public void Log_SinkCategory_LogIsNotEnqueued(string category)
+    {
+        // Arrange (LOG-003: the sink's own diagnostics stay console-only and never re-enter the buffer)
+        var (buffer, provider) = CreateProvider();
+        var logger = provider.CreateLogger(category);
+
+        // Act: the line that caused the self-loop — a "Dropped N log line(s)" below the stored minimum level.
+        logger.LogInformation("Dropped {DroppedCount} log line(s) below the stored minimum level (LOG-002)", 1);
+
+        // Assert
+        Assert.False(buffer.Reader.TryRead(out var _));
+    }
+
     [Fact]
     public void Log_WithoutFormatter_StateTextIsEnqueued()
     {

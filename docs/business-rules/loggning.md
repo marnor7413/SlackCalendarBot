@@ -16,4 +16,10 @@ Recording what happens when the bot runs.
 - Rule: What gets written to the log is decided by a log level the owner can change at any time, without code changes and without restarting the bot. The default is warnings and errors.
 - Why: The owner decides how much the bot records, and can change the mind when something goes wrong.
 
+### LOG-003: The log never records itself
+- Status: Proposed
+- Added: 2027-01-01
+- Rule: The bookkeeping lines the log emits about itself, such as "Dropped N log line(s)", are always shown on the console and never written to the stored log.
+- Why: On 2027-01-01, while the bot sat idle for around five minutes, such a line was stored again, and storing it re-triggered the same drop note, so a single line looped into hundreds of database accesses. Keeping the log's own lines out of the stored log stops the loop at its source, and the owner still sees the line on the console.
+
 ## Retired rules

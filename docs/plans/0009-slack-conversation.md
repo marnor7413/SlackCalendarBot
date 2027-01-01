@@ -275,8 +275,16 @@ SentReminders are in scope.)
   instruction line (LLM-014, Active, `ca8a129`). Owner confirmed the
   live retest (description question and the upcoming-events list in
   Swedish and English) 2027-01-01 — checkbox ticked, LLM-013 and
-  LLM-014 activated. Next: phase 4.6 (log sink self-loop) on the
-  owner's go-ahead.
+  LLM-014 activated.
+- Phase 4.6: code done 2027-01-01 (commits from `97dc289` onward) —
+  the sink never captures its own category
+  (`LogLineFilter.IsSinkCategory`, provider gate, `ShouldStore`
+  consistent); red-then-green
+  (`LogSinkProviderTests.Log_SinkCategory_LogIsNotEnqueued`,
+  `LogLineFilterTests` sink cases); LOG-003 added as Proposed in
+  `loggning.md`; gate green. Awaiting the owner's live confirmation
+  that the idle bot stays quiet, then the box is ticked and LOG-003
+  activated. Next: phase 4.7 (LOG-004) on the owner's go-ahead.
 - Queued behind 4.5: phase 4.6 (break the log sink's self-loop), then
   phase 4.7 (log level from appsettings, Settings table removed). Phase 5
   (SLK-009) starts only after, with the owner's go-ahead.
