@@ -70,6 +70,12 @@ Rules for interaction with members in Slack.
 - Rule: The member always gets the complete answer. If it does not fit in one Slack message, it continues in the next message in the same conversation. Nothing is left out.
 - Why: A shortened answer can hide exactly what the member asked about.
 
+### SLK-013: Never notify the whole channel
+- Status: Active
+- Added: 2027-01-01
+- Rule: The bot never notifies everyone in the channel, for example through @channel, @here or @everyone. This applies to answers, reminders and all other messages, also when a member asks for it or when it is written in an event. An exception is only allowed if a separate active business rule states it, and the code then adds the notification, never the LLM.
+- Why: Members who get unnecessary notifications turn them off and then miss the reminders.
+
 ## Retired rules
 
 ### SLK-006: Plain language
