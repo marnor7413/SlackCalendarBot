@@ -194,14 +194,20 @@ public sealed class HandleSlackMessageUseCase
         catch (Exception ex)
         {
             // The notice could not be sent. The member still has to get the answer: wait for it
-            // and let the caller send it as a normal message (SLK-009); the failure is logged
+            // and send it ourselves in the normal place (SLK-009); the failure is logged
             // (LOG-001), never retried here
             _logger.LogWarning(
                 ex,
                 "Could not post the slow-answer notice for message {MessageId}; the answer will be sent as a new message",
                 request.MessageId);
             var answerText = await answerTask;
-            return BuildAnswerResponse(request.IsPrivateMessage, answerText);
+            await SendAnswerAsync(request, answerText, cancellationToken);
+
+            // The answer is already in Slack, so the handler must not send it again (SLK-004).
+            var text = BuildAnswerText(request.IsPrivateMessage, answerText);
+            return request.IsPrivateMessage
+                ? new HandleSlackMessageResponse(true, text, false, HandlerMustNotSend: true)
+                : new HandleSlackMessageResponse(true, text, true, HandlerMustNotSend: true);
         }
 
         // SLK-009: wait for the answer, whatever it takes; the notice is its placeholder
@@ -309,14 +315,6 @@ public sealed class HandleSlackMessageUseCase
             Text = text,
             Segments = [new SlackMessageSegment { Kind = kind, Content = text }]
         };
-
-    private static HandleSlackMessageResponse BuildAnswerResponse(bool isPrivateMessage, string answer)
-    {
-        var text = BuildAnswerText(isPrivateMessage, answer);
-        return isPrivateMessage
-            ? new HandleSlackMessageResponse(true, text, false)
-            : new HandleSlackMessageResponse(true, text, true);
-    }
 
     private DateOnly TodayInCalendarZone(DateTimeOffset nowUtc)
     {
