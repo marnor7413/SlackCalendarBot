@@ -88,4 +88,14 @@ Out of scope (confirmed with plan 0009): event creation/change
   `feat/slack-conversation` at `8ed086c`).
 - 5.5.3 approved 2027-01-01, not started. First act: re-apply the
   backed-up `HandleSlackMessageResponse` record (see Owner decisions).
+- 5.5.3 in progress (`3e5d17e`): direct and slow answers go through
+  `BuildAnswer`; a direct answer over the limit is already split into
+  its parts and sent in order (covered); a slow answer over the limit
+  now replaces the notice with part 1, the rest following in the
+  notice's thread with the note once, last; a definite update failure
+  sends every part once, in order; an unknown outcome resends nothing.
+  Verified: 4 new long-answer slow-path tests plus the existing slow-
+  path and direct tests, full gate green. Not done yet in 5.5.3 (owner
+  deferred to a later task): a failure on a later part logs a warning,
+  stops, and never re-sends parts already sent.
 - Open questions: none.
