@@ -13,7 +13,6 @@ public class AnnouncementDbContext : DbContext
 
     public DbSet<SentReminder> SentReminders => Set<SentReminder>();
     public DbSet<LogEntry> LogEntries => Set<LogEntry>();
-    public DbSet<Setting> Settings => Set<Setting>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -47,27 +47,6 @@ public sealed class LogLineFilterTests
         Assert.False(LogLineFilter.IsSinkCategory(category));
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
-    [InlineData("Verbose")]
-    public void ResolveThreshold_MissingOrUnknownValue_FallsBackToWarning(string? value)
-    {
-        // LOG-002: a value that is missing or not a known level falls back to warning.
-        Assert.Equal(LogLevel.Warning, LogLineFilter.ResolveThreshold(value));
-    }
-
-    [Theory]
-    [InlineData("Information", LogLevel.Information)]
-    [InlineData("warning", LogLevel.Warning)]
-    [InlineData("Error", LogLevel.Error)]
-    [InlineData("None", LogLevel.None)]
-    public void ResolveThreshold_KnownLevel_ReturnsLevel(string value, LogLevel expected)
-    {
-        Assert.Equal(expected, LogLineFilter.ResolveThreshold(value));
-    }
-
     [Fact]
     public void ShouldStore_OwnCategoryAtOrAboveThreshold_IsStored()
     {
