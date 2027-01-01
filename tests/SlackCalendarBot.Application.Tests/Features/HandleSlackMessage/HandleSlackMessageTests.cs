@@ -24,7 +24,7 @@ public sealed class HandleSlackMessageTests
 
     private const string AnswerText = "Svar från Bert.";
     private const string ThreadNoteText = "Vill du skriva mer? Börja med @kalenderbert eller skriv till mig privat.";
-    private const string CalendarUnavailableText = "Ett tag! Jag kan inte läsa kalendern just nu. Försök gärna igen om en liten stund.";
+    private const string CalendarUnavailableText = "Jag är ledsen, jag kan inte läsa kalendern just nu. Försök gärna igen om en liten stund.";
 
     [Fact]
     public async Task Execute_BotMessage_IgnoresWithoutReply_Slk005()

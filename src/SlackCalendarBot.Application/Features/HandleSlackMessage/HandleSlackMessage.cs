@@ -31,7 +31,7 @@ public sealed class HandleSlackMessageUseCase
     /// The short, plain reply when the calendar cannot be read: asks the member to try again in a
     /// little while, never a technical error (SLK-011, SLK-007).
     /// </summary>
-    private const string CalendarUnavailableText = "Ett tag! Jag kan inte läsa kalendern just nu. Försök gärna igen om en liten stund.";
+    private const string CalendarUnavailableText = "Jag är ledsen, jag kan inte läsa kalendern just nu. Försök gärna igen om en liten stund.";
 
     public HandleSlackMessageUseCase(
         IMessageIdempotencyService idempotencyService,
