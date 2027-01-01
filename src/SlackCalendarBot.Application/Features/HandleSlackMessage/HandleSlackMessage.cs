@@ -136,9 +136,13 @@ public sealed class HandleSlackMessageUseCase
 
         _logger.LogInformation("Replying to message {MessageId} in {Channel}", request.MessageId, request.ChannelId);
 
-        // SLK-003: An answer in a channel is posted in a thread (the handler replies in the thread).
-        // SLK-010: Only channel answers end with the note on how to continue.
-        return BuildAnswerResponse(request.IsPrivateMessage, answer);
+        await SendAnswerAsync(request, answer, cancellationToken);
+
+        // The answer is already in Slack, so the handler must not send it again (SLK-004).
+        var text = BuildAnswerText(request.IsPrivateMessage, answer);
+        return request.IsPrivateMessage
+            ? new HandleSlackMessageResponse(true, text, false, HandlerMustNotSend: true)
+            : new HandleSlackMessageResponse(true, text, true, HandlerMustNotSend: true);
     }
 
     /// <summary>
@@ -270,6 +274,22 @@ public sealed class HandleSlackMessageUseCase
         var todayInCalendarZone = TodayInCalendarZone(nowUtc);
         var facts = ConversationFacts.Create(request.Text, todayInCalendarZone, events);
         return await _answerComposer.ComposeAsync(facts, cancellationToken);
+    }
+
+    /// <summary>
+    /// Sends the answer part by part, in order (SLK-012). In a channel the parts go to the
+    /// question's thread (SLK-003); in a private message they never post in a thread, even if
+    /// the request carried one. A send failure propagates to the caller, which then knows the
+    /// answer did not reach Slack.
+    /// </summary>
+    private async Task SendAnswerAsync(HandleSlackMessageRequest request, string answer, CancellationToken cancellationToken)
+    {
+        string? threadId = request.IsPrivateMessage ? null : request.ThreadId;
+        var parts = SlackMessageFormatter.BuildAnswer(answer, !request.IsPrivateMessage); // SLK-010
+        foreach (var part in parts)
+        {
+            await _slackClient.SendMessageAsync(request.ChannelId, part, threadId, cancellationToken);
+        }
     }
 
     /// <summary>

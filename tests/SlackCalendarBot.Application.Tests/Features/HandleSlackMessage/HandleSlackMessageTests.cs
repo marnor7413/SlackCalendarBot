@@ -100,6 +100,45 @@ public sealed class HandleSlackMessageTests
     }
 
     [Fact]
+    public async Task Execute_ChannelMention_UseCaseSendsAnswerOnceInThreadWithNote_Slk003AndSlk010()
+    {
+        var fakes = Fakes.Create([Event("evt-1", "Städdag", new DateOnly(2027, 1, 11))]);
+
+        var response = await fakes.UseCase.ExecuteAsync(ChannelMention(), CancellationToken.None);
+
+        await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == $"{AnswerText}\n{ThreadNoteText}"), "thread-1", Arg.Any<CancellationToken>()); // The use case sends the answer itself, exactly once, in the thread with the thread note (SLK-003, SLK-010)
+        Assert.True(response.HandlerMustNotSend, "the answer is already in Slack, so the handler must not send it again (SLK-004)");
+    }
+
+    [Fact]
+    public async Task Execute_PrivateMessage_UseCaseSendsAnswerWithoutThreadOrNote_Slk003AndSlk010()
+    {
+        var fakes = Fakes.Create();
+        var request = new HandleSlackMessageRequest(MessageId, "member-1", false, "D-private", true, false, "d-thread-1", MemberQuestion); // A private message that carries a thread
+
+        var response = await fakes.UseCase.ExecuteAsync(request, CancellationToken.None);
+
+        await fakes.Slack.Received(1).SendMessageAsync("D-private", Arg.Is<SlackMessagePart>(p => p.Text == AnswerText), Arg.Is<string?>(threadId => threadId == null), Arg.Any<CancellationToken>()); // A private reply has no thread note and is never threaded (SLK-003, SLK-010)
+        await fakes.Slack.DidNotReceive().SendMessageAsync(Arg.Any<string>(), Arg.Any<SlackMessagePart>(), "d-thread-1", Arg.Any<CancellationToken>());
+        Assert.True(response.HandlerMustNotSend, "the answer is already in Slack, so the handler must not send it again (SLK-004)");
+    }
+
+    [Fact]
+    public async Task Execute_PrivateMessage_AnswerOverSlackLimit_SendsExactlyTwoParts_Slk012()
+    {
+        string longAnswer = new('a', SlackMessageFormatter.MaxMarkdownCharacters + 1); // 12,001 characters: one over the per-message limit
+        var fakes = Fakes.Create();
+        fakes.Composer
+            .ComposeAsync(Arg.Any<ConversationFacts>(), Arg.Any<CancellationToken>())
+            .Returns(longAnswer);
+
+        var response = await fakes.UseCase.ExecuteAsync(PrivateMessage(), CancellationToken.None);
+
+        await fakes.Slack.Received(2).SendMessageAsync("D-private", Arg.Any<SlackMessagePart>(), Arg.Is<string?>(threadId => threadId == null), Arg.Any<CancellationToken>()); // The answer is split into exactly two sendable parts, sent in order (SLK-012)
+        Assert.True(response.HandlerMustNotSend, "the answer is already in Slack, so the handler must not send it again (SLK-004)");
+    }
+
+    [Fact]
     public async Task Execute_PrivateMessage_AnswersComposerTextWithoutThreadNote_Slk010()
     {
         var fakes = Fakes.Create([Event("evt-1", "Städdag", new DateOnly(2027, 1, 11))]);
@@ -340,7 +379,7 @@ public sealed class HandleSlackMessageTests
 
         Assert.True(response.ShouldReply);
         Assert.Equal(AnswerText, response.Text);
-        await fakes.Slack.DidNotReceive().SendMessageAsync(Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+        await fakes.Slack.DidNotReceive().SendMessageAsync(Arg.Any<string>(), Arg.Is<SlackMessagePart>(p => p.Text == SlowAnswerNoticeText), Arg.Any<string?>(), Arg.Any<CancellationToken>()); // The answer itself is sent, but never the slow-answer notice
         await fakes.Slack.DidNotReceive().UpdateMessageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<CancellationToken>()); // A quick answer never leaves a notice behind
     }
 
