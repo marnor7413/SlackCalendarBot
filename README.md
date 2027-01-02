@@ -18,7 +18,7 @@ The bot is for a housing association, where the board posts reminders in Slack b
 
 The main goal is to find out how well agentic coding works with a locally hosted LLM and how the model copes as the requirements and the codebase grow. This repository is the test case. Local models write most of the code. I set the requirements and review each pull request. The findings are collected in [docs/evaluation.md](docs/evaluation.md).
 
-The setup: OpenCode in its own Proxmox VM and Ollama on an RTX 5090 (32 GB VRAM) with a context of 64000 tokens. The main model is `qwen3.8:27b`. `gemma4:31b` and `qwen3-coder:30b` have been tested for comparison.
+The setup: OpenCode in its own Proxmox VM and Ollama on an RTX 5090 (32 GB VRAM) with a context of 96000 tokens. The main model is `qwen3.8:27b`. `gemma4:31b` and `qwen3-coder:30b` have been tested for comparison.
 
 ## How it works
 
@@ -26,6 +26,18 @@ The setup: OpenCode in its own Proxmox VM and Ollama on an RTX 5090 (32 GB VRAM)
 - **Google Calendar:** events are read and created through the Calendar MCP server.
 - **LLM:** Microsoft Agent Framework against Ollama. The LLM words the answers, while event data comes from the calendar and date calculations are done in code. If the LLM fails or takes too long, a fixed template is used instead.
 - **SQL Server:** stores which reminders have been sent, so that the same reminder is not posted twice. It also stores the bot's own warnings and errors.
+
+## Talking to the bot in Slack
+
+Members ask the bot about the association's upcoming events: in the appointed channel by mentioning it, or in a private message, where they simply write the question. The LLM words the answer in the member's language — Swedish for a Swedish question, English otherwise — while the events and all dates and date math come from the calendar. The bot answers each question once and never answers other bots.
+
+What the member sees:
+
+- **A slow answer.** If the answer is not ready within three seconds, the bot first posts "Ett ögonblick, jag kollar..." and replaces that text with the answer when it is ready. In the channel the notice and the answer are in the thread of the question; in a private message they are in the conversation.
+- **A long answer.** The member always gets the complete answer. If it does not fit in one Slack message, it continues in the next message in the same conversation; nothing is left out. In the channel the last message ends with a short note telling the member to mention the bot again, or write to it privately, to ask more.
+- **A failed answer.** If the bot could not send the answer or a part of it, or it is unclear whether it arrived, the member gets one fixed Swedish notice in the same conversation: "Något gick fel när jag skulle svara, så hela svaret kanske inte kom fram. Ställ gärna frågan igen." The answer itself is not sent again.
+
+Two more fixed Swedish replies the member may see: when the bot does not understand the question, or it is about something other than the calendar, it says what it can help with and gives an example question; when it cannot read the calendar, it asks the member to try again in a little while.
 
 ## Repository layout
 
