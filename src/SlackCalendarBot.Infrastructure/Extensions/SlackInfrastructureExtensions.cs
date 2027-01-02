@@ -24,6 +24,7 @@ public static class SlackInfrastructureExtensions
         services.AddSingleton<ISlackConfiguration, SlackConfiguration>();
         services.AddSingleton<IMessageIdempotencyService, MessageIdempotencyService>();
         services.AddSingleton<ISlackClient, SlackClient>();
+        services.AddSingleton<SendSlackAnswer>();
         services.AddSingleton<HandleSlackMessageUseCase>();
 
         return services;

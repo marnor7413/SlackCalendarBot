@@ -336,7 +336,7 @@ public sealed class HandleSlackMessageTests
         await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == SlowAnswerNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), Arg.Any<string?>(), Arg.Any<CancellationToken>()); // Only the notice went out; resending could write the answer twice (ANN-010)
         Assert.False(response.ShouldReply);
         Assert.True(response.HandlerMustNotSend);
-        fakes.Logger.Received(1).Log(
+        fakes.SenderLogger.Received(1).Log(
             LogLevel.Warning,
             Arg.Any<EventId>(),
             Arg.Any<object?>(),
@@ -369,7 +369,7 @@ public sealed class HandleSlackMessageTests
         Assert.True(response.HandlerMustNotSend);
 
         var warning = Assert.Single(
-            fakes.Logger.ReceivedCalls(),
+            fakes.SenderLogger.ReceivedCalls(),
             call => call.GetArguments()[3] is SlackSendFailedException);
         Assert.Contains(MessageId, LogMessage(warning)); // The failure is logged with the member's message id (LOG-001)
     }
@@ -394,7 +394,7 @@ public sealed class HandleSlackMessageTests
         await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == AnswerFailureNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), "thread-1", Arg.Any<CancellationToken>()); // The member is told the answer may not have arrived (SLK-014)
         Assert.False(response.ShouldReply);
         Assert.True(response.HandlerMustNotSend);
-        fakes.Logger.Received(1).Log(
+        fakes.SenderLogger.Received(1).Log(
             LogLevel.Warning,
             Arg.Any<EventId>(),
             Arg.Any<object?>(),
@@ -494,7 +494,7 @@ public sealed class HandleSlackMessageTests
         await fakes.Slack.DidNotReceive().SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(part => part.Segments.Count == 1 && part.Segments[0].Kind == SlackMessageSegmentKind.Markdown), Arg.Any<string?>(), Arg.Any<CancellationToken>()); // Resending could write the answer twice (ANN-010)
         Assert.False(response.ShouldReply);
         Assert.True(response.HandlerMustNotSend);
-        fakes.Logger.Received(1).Log(
+        fakes.SenderLogger.Received(1).Log(
             LogLevel.Warning,
             Arg.Any<EventId>(),
             Arg.Any<object?>(),
@@ -526,7 +526,7 @@ public sealed class HandleSlackMessageTests
         Assert.True(response.HandlerMustNotSend, "the first part is already in Slack, so the handler must not send any part again (SLK-004)");
 
         var warning = Assert.Single(
-            fakes.Logger.ReceivedCalls(),
+            fakes.SenderLogger.ReceivedCalls(),
             call => call.GetArguments()[0] is LogLevel level && level == LogLevel.Warning && LogMessage(call).Contains("a later part"));
         Assert.IsType<SlackSendFailedException>(warning.GetArguments()[3]); // The failure is named, not swallowed
         Assert.Contains(MessageId, LogMessage(warning)); // The warning names the member's message (SLK-004)
@@ -559,11 +559,11 @@ public sealed class HandleSlackMessageTests
         Assert.True(response.HandlerMustNotSend);
 
         var warning = Assert.Single(
-            fakes.Logger.ReceivedCalls(),
+            fakes.SenderLogger.ReceivedCalls(),
             call => call.GetArguments()[0] is LogLevel level && level == LogLevel.Warning && LogMessage(call).Contains("a later part"));
         Assert.IsType<SlackSendFailedException>(warning.GetArguments()[3]); // The part failure is named, not swallowed
         Assert.Contains(MessageId, LogMessage(warning)); // The warning names the member's message (SLK-004)
-        fakes.Logger.Received(1).Log(
+        fakes.SenderLogger.Received(1).Log(
             LogLevel.Warning,
             Arg.Any<EventId>(),
             Arg.Any<object?>(),
@@ -657,7 +657,7 @@ public sealed class HandleSlackMessageTests
         Assert.True(response.HandlerMustNotSend, "the first part is already in Slack, so the handler must not send any part again (SLK-004)");
 
         var warning = Assert.Single(
-            fakes.Logger.ReceivedCalls(),
+            fakes.SenderLogger.ReceivedCalls(),
             call => call.GetArguments()[0] is LogLevel level && level == LogLevel.Warning && LogMessage(call).Contains("a later part"));
         Assert.IsType<SlackSendFailedException>(warning.GetArguments()[3]); // The failure is named, not swallowed
         Assert.Contains(MessageId, LogMessage(warning)); // The warning names the member's message (SLK-004)
@@ -679,7 +679,7 @@ public sealed class HandleSlackMessageTests
         Assert.True(response.HandlerMustNotSend);
 
         var warning = Assert.Single(
-            fakes.Logger.ReceivedCalls(),
+            fakes.SenderLogger.ReceivedCalls(),
             call => call.GetArguments()[3] is SlackSendFailedException);
         Assert.Contains(MessageId, LogMessage(warning)); // The failure is logged with the member's message id (LOG-001)
     }
@@ -700,7 +700,7 @@ public sealed class HandleSlackMessageTests
         Assert.True(response.HandlerMustNotSend);
 
         var warning = Assert.Single(
-            fakes.Logger.ReceivedCalls(),
+            fakes.SenderLogger.ReceivedCalls(),
             call => call.GetArguments()[3] is InvalidOperationException);
         Assert.Contains(MessageId, LogMessage(warning));
     }
@@ -722,7 +722,7 @@ public sealed class HandleSlackMessageTests
         Assert.False(response.ShouldReply, "no answer is in Slack; the handler must not send one");
         Assert.True(response.HandlerMustNotSend);
 
-        var warnings = fakes.Logger
+        var warnings = fakes.SenderLogger
             .ReceivedCalls()
             .Where(call => call.GetArguments()[0] is LogLevel level && level == LogLevel.Warning)
             .ToList();
@@ -748,7 +748,7 @@ public sealed class HandleSlackMessageTests
         Assert.True(response.HandlerMustNotSend);
 
         var warning = Assert.Single(
-            fakes.Logger.ReceivedCalls(),
+            fakes.SenderLogger.ReceivedCalls(),
             call => call.GetArguments()[3] is SlackSendFailedException);
         Assert.Contains(MessageId, LogMessage(warning)); // The failure is logged with the member's message id (LOG-001)
     }
@@ -817,6 +817,7 @@ public sealed class HandleSlackMessageTests
             ICalendarClient calendar,
             IConversationAnswerComposer composer,
             ILogger<HandleSlackMessageUseCase> logger,
+            ILogger<SendSlackAnswer> senderLogger,
             TaskCompletionSource<string>? composerResult,
             TaskCompletionSource<IReadOnlyList<CalendarEvent>>? calendarResult,
             HandleSlackMessageUseCase useCase)
@@ -826,6 +827,7 @@ public sealed class HandleSlackMessageTests
             Calendar = calendar;
             Composer = composer;
             Logger = logger;
+            SenderLogger = senderLogger;
             ComposerResult = composerResult;
             CalendarResult = calendarResult;
             UseCase = useCase;
@@ -840,6 +842,8 @@ public sealed class HandleSlackMessageTests
         public IConversationAnswerComposer Composer { get; }
 
         public ILogger<HandleSlackMessageUseCase> Logger { get; }
+
+        public ILogger<SendSlackAnswer> SenderLogger { get; }
 
         public HandleSlackMessageUseCase UseCase { get; }
 
@@ -910,19 +914,21 @@ public sealed class HandleSlackMessageTests
             }
 
             var logger = Substitute.For<ILogger<HandleSlackMessageUseCase>>();
+            var senderLogger = Substitute.For<ILogger<SendSlackAnswer>>();
             TimeProvider timeProvider = expiredWindow ? new ExpiredWindowTimeProvider() : new FixedTimeProvider(FixedNow);
 
+            var sender = new SendSlackAnswer(slack, timeProvider, senderLogger);
             var useCase = new HandleSlackMessageUseCase(
                 idempotency,
                 slackConfig,
-                slack,
                 calendarConfig,
                 calendar,
                 composer,
                 timeProvider,
-                logger);
+                logger,
+                sender);
 
-            return new Fakes(idempotency, slack, calendar, composer, logger, composerResult, calendarResult, useCase);
+            return new Fakes(idempotency, slack, calendar, composer, logger, senderLogger, composerResult, calendarResult, useCase);
         }
     }
 
