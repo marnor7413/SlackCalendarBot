@@ -30,7 +30,7 @@ Owner decisions (2027-01-01):
 
 ## Phases
 
-- [ ] 5.5.3 Answer send sequence: direct, notice replacement, partial failure (Application)
+- [x] 5.5.3 Answer send sequence: direct, notice replacement, partial failure (Application)
     - Goal: `HandleSlackMessage` formats the answer once (5.5.1) and owns
       the whole send sequence. A direct answer: part 1 is posted and the
       rest follow in the same thread (channel) or the same DM (a direct DM
@@ -86,16 +86,11 @@ Out of scope (confirmed with plan 0009): event creation/change
 - Created 2027-01-01 as the continuation of plan 0009 (closed
   2027-01-01, completed through 5.5.2, `b6da38d`; branch
   `feat/slack-conversation` at `8ed086c`).
-- 5.5.3 approved 2027-01-01, not started. First act: re-apply the
-  backed-up `HandleSlackMessageResponse` record (see Owner decisions).
-- 5.5.3 in progress (`3e5d17e`): direct and slow answers go through
-  `BuildAnswer`; a direct answer over the limit is already split into
-  its parts and sent in order (covered); a slow answer over the limit
-  now replaces the notice with part 1, the rest following in the
-  notice's thread with the note once, last; a definite update failure
-  sends every part once, in order; an unknown outcome resends nothing.
-  Verified: 4 new long-answer slow-path tests plus the existing slow-
-  path and direct tests, full gate green. Not done yet in 5.5.3 (owner
-  deferred to a later task): a failure on a later part logs a warning,
-  stops, and never re-sends parts already sent.
+- 5.5.3 completed and approved 2027-01-02. Direct and slow answers are sent in
+  order, in one or several parts. No part is ever resent (SLK-004). If an answer
+  or a part of it fails, or the outcome is unknown, the member gets one failure
+  notice (SLK-014). Commits: `ee513bc`, `cffa661`, `aff9b15`, `3e5d17e`,
+  `1cea12b`, `bb625ac`, `3fc18ec`, `a8d7559`. Verified: 397 tests passed
+  locally, 9 database tests skipped locally and run in GitHub Actions.
+- Next: refactoring of `HandleSlackMessageUseCase`, as a new phase before 5.5.4.
 - Open questions: none.
