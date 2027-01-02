@@ -58,7 +58,7 @@ Owner decisions (2027-01-01):
       answer and in a notice replacement; tests cite ANN-010, SLK-009,
       SLK-010, SLK-012 and SLK-013; gate green.
 
-- [ ] 5.5.3b Extract the answer sender into SendSlackAnswer (Application)
+- [x] 5.5.3b Extract the answer sender into SendSlackAnswer (Application)
     - Goal: behavior-preserving extraction. `HandleSlackMessageUseCase`
       keeps deciding (the SLK-001/002/004/005 gates and
       `MarkAsProcessed`) and composing; a new `public sealed class
@@ -119,14 +119,16 @@ Owner decisions (2027-01-01):
          assertions — all 38 tests stay green in the single file —
          `refactor: extract send logic into SendSlackAnswer`.
          (commit `1fe1797`)
-      - [ ] Step 3: Split the test file into
+      - [x] Step 3: Split the test file into
          `HandleSlackMessageTests` (14 methods, 17 cases) and
          `SendSlackAnswerTests` (21 methods, 21 cases) —
          both green, 38 cases in total —
          `test: split HandleSlackMessage tests by class`.
-      - [ ] Step 4: Rename the moved tests `Execute_…` → `SendAnswer_…` —
+         (commit `4e4e361`)
+      - [x] Step 4: Rename the moved tests `Execute_…` → `SendAnswer_…` —
          `test: rename moved sender tests to SendAnswer`.
-      - [ ] Step 5: Tick 5.5.3b and update the Status section —
+         (commit `1ebce2f`)
+      - [x] Step 5: Tick 5.5.3b and update the Status section —
          `docs: close 5.5.3b answer-sender refactor`.
     - Slice test command (test runner is Microsoft.Testing.Platform, see
       `global.json`):
@@ -177,7 +179,7 @@ Out of scope (confirmed with plan 0009): event creation/change
   notice (SLK-014). Commits: `ee513bc`, `cffa661`, `aff9b15`, `3e5d17e`,
   `1cea12b`, `bb625ac`, `3fc18ec`, `a8d7559`. Verified: 397 tests passed
   locally, 9 database tests skipped locally and run in GitHub Actions.
-- 5.5.3b recorded 2027-01-02: the answer-sender extraction, phase before
+- 5.5.3b completed 2027-01-02: the answer-sender extraction, phase before
   5.5.4. `SendSlackAnswer` owns everything after the answer task is
   created (the 3-second window, the notice and its replacement, all
   parts, the failure notice, the "Replying to message" log and the
@@ -188,7 +190,9 @@ Out of scope (confirmed with plan 0009): event creation/change
   into 21 moved (methods with `SlowAnswer`/`FastAnswer`/
   `AnswerOverSlackLimit`, except
   `Execute_SlowAnswer_CalendarFailsAfterNotice_...`) and 14 kept methods
-  (17 cases); the moved tests rename (`Execute_…` → `SendAnswer_…`) in a
-  separate step.
-- Next: 5.5.3b step 3 (split the test file).
+  (17 cases); the moved tests were renamed `Execute_…` → `SendAnswer_…`.
+  Commits: `1fe1797` (extraction), `4e4e361` (split), `1ebce2f` (rename)
+  and this docs commit. Verified: 397 tests passed locally, 9 database
+  tests skipped locally and run in GitHub Actions.
+- Next: a bug fix, planned as its own sub-phase before 5.5.4.
 - Open questions: none.
