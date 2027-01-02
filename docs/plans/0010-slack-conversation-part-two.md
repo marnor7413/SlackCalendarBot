@@ -180,7 +180,7 @@ Owner decisions (2027-01-01):
       stays within 4,000 after escaping; tests cite ANN-010 and SLK-013;
       gate green.
 
-- [ ] 5.5.5 Handlers send nothing; the response keeps only ShouldReply (Application, Infrastructure)
+- [x] 5.5.5 Handlers send nothing; the response keeps only ShouldReply (Application, Infrastructure)
     - Goal: finish what 5.5.3 left out: the inbound handlers send nothing, and
       `HandleSlackMessageResponse` is the approved one-argument
       `HandleSlackMessageResponse(bool ShouldReply)` record (owner decision of
@@ -259,5 +259,14 @@ Out of scope (confirmed with plan 0009): event creation/change
   and this docs commit. Verified: 411 tests total, 402 passed locally, 9
   database tests skipped locally and run in GitHub Actions; `dotnet format
   --verify-no-changes` green.
-- Next: 5.5.5.
+- 5.5.5 completed and approved 2027-01-02: the inbound handlers no longer send
+  anything, and `HandleSlackMessageResponse` is the approved one-argument
+  `HandleSlackMessageResponse(bool ShouldReply)` record. The dead send branch in
+  the handlers, the unused `Text`, `ReplyInThread` and `HandlerMustNotSend`
+  properties, `BuildAnswerText` and the then-unused `ThreadNoteText` constant in
+  `SendSlackAnswer` are removed; the handlers keep only the `ShouldReply`-gated
+  log line and no longer reference `ISlackClient`. What the bot sends to Slack
+  and the `ShouldReply` values are unchanged (SLK-004). Commit: `d311a49` (work)
+  and this docs commit (approval). Verified: build, tests and formatting green.
+- Next: phase 6.
 - Open questions: none.
