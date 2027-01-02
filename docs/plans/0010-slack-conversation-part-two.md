@@ -110,20 +110,23 @@ Owner decisions (2027-01-01):
       `dotnet format --verify-no-changes`, own commit pushed to
       `feat/slack-conversation-part-two`, then stop and await
       approval):
-      1. Record this phase (docs only) —
+      - [x] Step 1: Record this phase (docs only) —
          `docs: add SendSlackAnswer phase to plan 0010`.
-      2. Create `SendSlackAnswer`, move the members and constants, change
-         the use-case constructor, register `AddSingleton`, rewire `Fakes`
-         and retarget the moved log assertions — all 38 tests stay green
-         in the single file —
+         (commit `d8a0c60`, corrected in `d5c6f96`)
+      - [x] Step 2: Create `SendSlackAnswer`, move the members and
+         constants, change the use-case constructor, register
+         `AddSingleton`, rewire `Fakes` and retarget the moved log
+         assertions — all 38 tests stay green in the single file —
          `refactor: extract send logic into SendSlackAnswer`.
-      3. Split the test file into `HandleSlackMessageTests` (14 methods,
-         17 cases) and `SendSlackAnswerTests` (21 methods, 21 cases) —
+         (commit `1fe1797`)
+      - [ ] Step 3: Split the test file into
+         `HandleSlackMessageTests` (14 methods, 17 cases) and
+         `SendSlackAnswerTests` (21 methods, 21 cases) —
          both green, 38 cases in total —
          `test: split HandleSlackMessage tests by class`.
-      4. Rename the moved tests `Execute_…` → `SendAnswer_…` —
+      - [ ] Step 4: Rename the moved tests `Execute_…` → `SendAnswer_…` —
          `test: rename moved sender tests to SendAnswer`.
-      5. Tick 5.5.3b and update the Status section —
+      - [ ] Step 5: Tick 5.5.3b and update the Status section —
          `docs: close 5.5.3b answer-sender refactor`.
     - Slice test command (test runner is Microsoft.Testing.Platform, see
       `global.json`):
@@ -187,5 +190,5 @@ Out of scope (confirmed with plan 0009): event creation/change
   `Execute_SlowAnswer_CalendarFailsAfterNotice_...`) and 14 kept methods
   (17 cases); the moved tests rename (`Execute_…` → `SendAnswer_…`) in a
   separate step.
-- Next: 5.5.3b step 2 (the extraction) awaits approval.
+- Next: 5.5.3b step 3 (split the test file).
 - Open questions: none.
