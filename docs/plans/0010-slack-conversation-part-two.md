@@ -176,9 +176,9 @@ Owner decisions (2027-01-01):
       `tests/SlackCalendarBot.Application.Tests/Features/AnnounceUpcomingEvents/SendAnnouncementsTests.cs`.
     - Verification: "Fika & <!channel>" → mention stripped and `&`
       escaped in `Text`; one event with a very long description → several
-      section segments holding the complete content; many events stay
-      complete; long `&`-heavy text stays within 4,000 after escaping;
-      tests cite ANN-010 and SLK-013; gate green.
+      section segments holding the complete content; long `&`-heavy text
+      stays within 4,000 after escaping; tests cite ANN-010 and SLK-013;
+      gate green.
 
 - [ ] 6. Wiring, docs, final check
     - Goal: DI registration in Host, a `README.md` note about the new
