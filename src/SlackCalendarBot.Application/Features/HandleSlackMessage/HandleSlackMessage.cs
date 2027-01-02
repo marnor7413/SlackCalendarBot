@@ -44,6 +44,12 @@ public sealed class HandleSlackMessageUseCase
     private const string SlowAnswerNoticeText = "Ett ögonblick, jag kollar...";
 
     /// <summary>
+    /// The notice sent when an answer, or part of it, could not be delivered, or the outcome is
+    /// unclear. Always Swedish, regardless of LLM-001: it is written by the code (SLK-014).
+    /// </summary>
+    private const string AnswerFailureNoticeText = "Något gick fel när jag skulle svara, så hela svaret kanske inte kom fram. Ställ gärna frågan igen.";
+
+    /// <summary>
     /// The time after which the answer is considered slow and the notice is posted (SLK-009).
     /// </summary>
     private static readonly TimeSpan SlowAnswerWindow = TimeSpan.FromSeconds(3);
@@ -136,7 +142,18 @@ public sealed class HandleSlackMessageUseCase
 
         _logger.LogInformation("Replying to message {MessageId} in {Channel}", request.MessageId, request.ChannelId);
 
-        await SendAnswerAsync(request, answer, cancellationToken);
+        try
+        {
+            await SendAnswerAsync(request, answer, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            // SLK-014: the first part did not — or may not have — reached Slack; the member gets one
+            // fixed failure notice, the answer is never re-sent, and the failure never escapes (LOG-001)
+            _logger.LogWarning(ex, "Could not send the answer for message {MessageId}", request.MessageId);
+            await SendAnswerFailureNoticeAsync(request, cancellationToken);
+            return new HandleSlackMessageResponse(false, HandlerMustNotSend: true);
+        }
 
         // The answer is already in Slack, so the handler must not send it again (SLK-004).
         var text = BuildAnswerText(request.IsPrivateMessage, answer);
@@ -232,7 +249,21 @@ public sealed class HandleSlackMessageUseCase
                 ex,
                 "Replacing the slow-answer notice failed for message {MessageId}; sending the answer as a new message",
                 request.MessageId);
-            await _slackClient.SendMessageAsync(request.ChannelId, parts[0], noticeThreadId, cancellationToken);
+
+            try
+            {
+                await _slackClient.SendMessageAsync(request.ChannelId, parts[0], noticeThreadId, cancellationToken);
+            }
+            catch (Exception sendEx)
+            {
+                // The answer is not in Slack (ANN-010), so the member gets one failure notice (SLK-014)
+                _logger.LogWarning(
+                    sendEx,
+                    "Could not send the answer as a new message for {MessageId}",
+                    request.MessageId);
+                await SendAnswerFailureNoticeAsync(request, cancellationToken);
+                return new HandleSlackMessageResponse(false, HandlerMustNotSend: true);
+            }
         }
         catch (Exception ex)
         {
@@ -242,6 +273,7 @@ public sealed class HandleSlackMessageUseCase
                 ex,
                 "Replacing the slow-answer notice has an unknown outcome for message {MessageId}; not re-sending the answer",
                 request.MessageId);
+            await SendAnswerFailureNoticeAsync(request, cancellationToken);
             return new HandleSlackMessageResponse(false, HandlerMustNotSend: true);
         }
 
@@ -291,8 +323,8 @@ public sealed class HandleSlackMessageUseCase
     /// Sends the answer part by part, in order (SLK-012). In a channel the parts go to the
     /// question's thread (SLK-003); in a private message they never post in a thread, even if
     /// the request carried one. A failure to send the first part propagates to the caller, which
-    /// then knows the answer did not reach Slack; a failure of a later part is logged as a single
-    /// warning and never retried (SLK-004).
+    /// then tells the member the answer did not arrive (SLK-014); a failure of a later part is
+    /// logged as a single warning and never retried (SLK-004).
     /// </summary>
     private async Task SendAnswerAsync(HandleSlackMessageRequest request, string answer, CancellationToken cancellationToken)
     {
@@ -305,7 +337,8 @@ public sealed class HandleSlackMessageUseCase
     /// <summary>
     /// Sends every answer part after the first, in order (SLK-012), in <paramref name="threadId"/>.
     /// An earlier part is already visible to the member, so a failure is never retried: it is
-    /// logged once as a warning carrying the message id (SLK-004, LOG-001) and never propagates.
+    /// logged once as a warning carrying the message id (SLK-004, LOG-001), the member gets one
+    /// failure notice (SLK-014), and nothing propagates.
     /// </summary>
     private async Task SendRemainingPartsAsync(
         HandleSlackMessageRequest request,
@@ -325,6 +358,33 @@ public sealed class HandleSlackMessageUseCase
             _logger.LogWarning(
                 ex,
                 "Could not send a later part of the answer for message {MessageId}",
+                request.MessageId);
+            await SendAnswerFailureNoticeAsync(request, cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// Tells the member that the answer could not be delivered, or its outcome is unclear (SLK-014):
+    /// one fixed notice, in the conversation of the question — the thread in a channel (SLK-003),
+    /// never in a thread in a private conversation (SLK-009) — sent at most once, as plain text.
+    /// If the notice itself cannot be sent, the failure is only logged (LOG-001); it is never
+    /// retried and never escapes.
+    /// </summary>
+    private async Task SendAnswerFailureNoticeAsync(HandleSlackMessageRequest request, CancellationToken cancellationToken)
+    {
+        string? threadId = request.IsPrivateMessage ? null : request.ThreadId;
+        // The notice is written by the code, so it stays plain text (LLM-011)
+        var notice = ToPart(AnswerFailureNoticeText, SlackMessageSegmentKind.PlainText);
+
+        try
+        {
+            await _slackClient.SendMessageAsync(request.ChannelId, notice, threadId, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Could not send the answer failure notice for message {MessageId}",
                 request.MessageId);
         }
     }
