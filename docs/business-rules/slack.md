@@ -76,6 +76,12 @@ Rules for interaction with members in Slack.
 - Rule: The bot never notifies everyone in the channel, for example through @channel, @here or @everyone. This applies to answers, reminders and all other messages, also when a member asks for it or when it is written in an event. An exception is only allowed if a separate active business rule states it, and the code then adds the notification, never the LLM.
 - Why: Members who get unnecessary notifications turn them off and then miss the reminders.
 
+### SLK-014: Tell the member when an answer fails
+- Status: Active
+- Added: 2027-01-02
+- Rule: If the bot cannot send an answer, or a part of an answer, to a member, or it is unclear whether they received it, the bot tries once more, in the same conversation: "Något gick fel när jag skulle svara, så hela svaret kanske inte kom fram. Ställ gärna frågan igen." This message is always in Swedish, regardless of LLM-001. The answer itself is never sent again (ANN-010). If this send also fails, the bot only records it in the log (LOG-001).
+- Why: Otherwise the member waits for an answer that never comes.
+
 ## Retired rules
 
 ### SLK-006: Plain language
