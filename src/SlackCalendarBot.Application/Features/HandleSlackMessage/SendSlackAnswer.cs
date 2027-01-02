@@ -74,24 +74,7 @@ public sealed class SendSlackAnswer
 
         _logger.LogInformation("Replying to message {MessageId} in {Channel}", request.MessageId, request.ChannelId);
 
-        try
-        {
-            await SendAnswerAsync(request, answer, cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            // SLK-014: the first part did not — or may not have — reached Slack; the member gets one
-            // fixed failure notice, the answer is never re-sent, and the failure never escapes (LOG-001)
-            _logger.LogWarning(ex, "Could not send the answer for message {MessageId}", request.MessageId);
-            await SendAnswerFailureNoticeAsync(request, cancellationToken);
-            return new HandleSlackMessageResponse(false, HandlerMustNotSend: true);
-        }
-
-        // The answer is already in Slack, so the handler must not send it again (SLK-004).
-        var text = BuildAnswerText(request.IsPrivateMessage, answer);
-        return request.IsPrivateMessage
-            ? new HandleSlackMessageResponse(true, text, false, HandlerMustNotSend: true)
-            : new HandleSlackMessageResponse(true, text, true, HandlerMustNotSend: true);
+        return await SendAnswerOrFailureNoticeAsync(request, answer, cancellationToken);
     }
 
     /// <summary>
@@ -150,13 +133,7 @@ public sealed class SendSlackAnswer
                 "Could not post the slow-answer notice for message {MessageId}; the answer will be sent as a new message",
                 request.MessageId);
             var answerText = await answerTask;
-            await SendAnswerAsync(request, answerText, cancellationToken);
-
-            // The answer is already in Slack, so the handler must not send it again (SLK-004).
-            var text = BuildAnswerText(request.IsPrivateMessage, answerText);
-            return request.IsPrivateMessage
-                ? new HandleSlackMessageResponse(true, text, false, HandlerMustNotSend: true)
-                : new HandleSlackMessageResponse(true, text, true, HandlerMustNotSend: true);
+            return await SendAnswerOrFailureNoticeAsync(request, answerText, cancellationToken);
         }
 
         // SLK-009: wait for the answer, whatever it takes; the notice is its placeholder
@@ -215,6 +192,37 @@ public sealed class SendSlackAnswer
 
         // The answer is already in Slack, so the caller must not send it again (SLK-004)
         return new HandleSlackMessageResponse(false, HandlerMustNotSend: true);
+    }
+
+    /// <summary>
+    /// Sends the answer in the normal place, or tells the member in the same conversation that
+    /// it could not be delivered (SLK-014): one fixed failure notice, the answer is never
+    /// re-sent (ANN-010), and no failure escapes (LOG-001). The response tells the caller
+    /// whether the answer is already in Slack, so it is never sent twice (SLK-004).
+    /// </summary>
+    private async Task<HandleSlackMessageResponse> SendAnswerOrFailureNoticeAsync(
+        HandleSlackMessageRequest request,
+        string answer,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await SendAnswerAsync(request, answer, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            // SLK-014: the first part did not — or may not have — reached Slack; the member gets one
+            // fixed failure notice, the answer is never re-sent, and the failure never escapes (LOG-001)
+            _logger.LogWarning(ex, "Could not send the answer for message {MessageId}", request.MessageId);
+            await SendAnswerFailureNoticeAsync(request, cancellationToken);
+            return new HandleSlackMessageResponse(false, HandlerMustNotSend: true);
+        }
+
+        // The answer is already in Slack, so the handler must not send it again (SLK-004).
+        var text = BuildAnswerText(request.IsPrivateMessage, answer);
+        return request.IsPrivateMessage
+            ? new HandleSlackMessageResponse(true, text, false, HandlerMustNotSend: true)
+            : new HandleSlackMessageResponse(true, text, true, HandlerMustNotSend: true);
     }
 
     /// <summary>

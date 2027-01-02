@@ -102,6 +102,67 @@ public sealed class SendSlackAnswerTests
     }
 
     [Fact]
+    public async Task SendAnswer_SlowAnswer_NoticeAndAnswerSendFail_FailureNoticeSentOnceNoException_Slk014()
+    {
+        var fakes = Fakes.Create(expiredWindow: true);
+        fakes.Slack
+            .SendMessageAsync(Arg.Any<string>(), Arg.Is<SlackMessagePart>(p => p.Text == SlowAnswerNoticeText), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException("The notice send was dropped.")); // The slow-answer notice cannot be sent
+        fakes.Slack
+            .SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == $"{AnswerText}\n{ThreadNoteText}"), "thread-1", Arg.Any<CancellationToken>())
+            .ThrowsAsync(new SlackSendFailedException()); // The answer send as a new message fails too; the failure notice still goes out
+
+        var answer = new TaskCompletionSource<string>();
+        var task = fakes.Sender.SendAnswerAsync(ChannelMention(), answer.Task, CancellationToken.None); // The notice send fails; the answer is sent as a new message
+        answer.TrySetResult(AnswerText);
+
+        var response = await task; // A send failure must not escape to the handler
+
+        await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == SlowAnswerNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), "thread-1", Arg.Any<CancellationToken>()); // The notice was attempted exactly once and never retried (SLK-004)
+        await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == $"{AnswerText}\n{ThreadNoteText}" && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.Markdown), "thread-1", Arg.Any<CancellationToken>()); // The answer was attempted exactly once and never resent (ANN-010)
+        await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == AnswerFailureNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), "thread-1", Arg.Any<CancellationToken>()); // The member is told the answer likely did not arrive, in the same thread (SLK-014)
+        Assert.False(response.ShouldReply, "no answer is in Slack; the handler must not send one");
+        Assert.True(response.HandlerMustNotSend);
+
+        var warning = Assert.Single(
+            fakes.Logger.ReceivedCalls(),
+            call => call.GetArguments()[3] is SlackSendFailedException);
+        Assert.Contains(MessageId, LogMessage(warning)); // The answer failure is logged with the member's message id (LOG-001)
+    }
+
+    [Fact]
+    public async Task SendAnswer_SlowAnswer_AllSendsFail_OnlyLoggedNoException_Slk014AndLog001()
+    {
+        var fakes = Fakes.Create(expiredWindow: true);
+        fakes.Slack
+            .SendMessageAsync(Arg.Any<string>(), Arg.Is<SlackMessagePart>(p => p.Text == SlowAnswerNoticeText), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException("The notice send was dropped.")); // The slow-answer notice cannot be sent
+        fakes.Slack
+            .SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == $"{AnswerText}\n{ThreadNoteText}"), "thread-1", Arg.Any<CancellationToken>())
+            .ThrowsAsync(new SlackSendFailedException());
+        fakes.Slack
+            .SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == AnswerFailureNoticeText), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new SlackSendFailedException()); // The failure notice itself cannot be sent either
+
+        var answer = new TaskCompletionSource<string>();
+        var task = fakes.Sender.SendAnswerAsync(ChannelMention(), answer.Task, CancellationToken.None); // Every send fails
+        answer.TrySetResult(AnswerText);
+
+        var response = await task; // No failure may escape to the handler
+
+        await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == AnswerFailureNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), "thread-1", Arg.Any<CancellationToken>()); // The failure notice was attempted exactly once (SLK-014)
+        Assert.False(response.ShouldReply, "no answer is in Slack; the handler must not send one");
+        Assert.True(response.HandlerMustNotSend);
+
+        var warnings = fakes.Logger
+            .ReceivedCalls()
+            .Where(call => call.GetArguments()[0] is LogLevel level && level == LogLevel.Warning)
+            .ToList();
+        Assert.Equal(3, warnings.Count); // All three failures are recorded, not swallowed
+        Assert.All(warnings, warning => Assert.Contains(MessageId, LogMessage(warning)));
+    }
+
+    [Fact]
     public async Task SendAnswer_SlowAnswer_UpdateFailsDefinitely_AnswerSentOnce_Slk004AndAnn010()
     {
         var fakes = Fakes.Create(expiredWindow: true);
