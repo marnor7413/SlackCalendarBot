@@ -60,39 +60,37 @@ Owner decisions (2027-01-01):
 
 - [ ] 5.5.3b Extract the answer sender into SendSlackAnswer (Application)
     - Goal: behavior-preserving extraction. `HandleSlackMessageUseCase`
-      keeps deciding and composing; a new `public sealed class
-      SendSlackAnswer` in the same slice owns everything sent to Slack:
-      the direct answer, the slow-path notice and its replacement, and
-      the answer-failure notice. Concrete class, no interface, shaped
-      after `SendAnnouncements`. Log templates, member-facing texts and
+      keeps deciding (the SLK-001/002/004/005 gates and
+      `MarkAsProcessed`) and composing; a new `public sealed class
+      SendSlackAnswer` in the same slice owns everything after the answer
+      task is created. One public method:
+      `Task<HandleSlackMessageResponse> SendAnswerAsync(HandleSlackMessageRequest
+      request, Task<string> answerTask, CancellationToken
+      cancellationToken)`. Concrete class, no interface, shaped after
+      `SendAnnouncements`. Log templates, member-facing texts and
       response values stay byte-identical; no new NuGet packages.
-    - Moves to `SendSlackAnswer`: `ReplaceNoticeWithAnswerAsync(request,
-      answerTask, ct)` (slow path: posts the notice, replaces it when the
-      answer arrives), `SendAnswerAsync(request, answer, ct)` (part 1
-      plus the remaining parts), `SendRemainingPartsAsync`,
-      `SendAnswerFailureNoticeAsync`, the static
-      `BuildAnswerText(isPrivateMessage, answer)` (appends the thread
-      note for channel messages), the static `ToPart`, and the constants
-      `ThreadNoteText`, `SlowAnswerNoticeText` and
-      `AnswerFailureNoticeText`.
-    - Stays in `HandleSlackMessageUseCase`: the SLK-001/002/004/005
-      gates, `MarkAsProcessed`, the blank-message branch (SLK-008,
-      `NotUnderstoodReply.Swedish`), `ComposeAnswerAsync` (including the
-      empty-answer suppression and the `CalendarUnavailableText` path),
-      `AnswerNotReadyAfterWindowAsync` and `ExpiredWindowAsync`,
-      `TodayInCalendarZone`, the constants `CalendarUnavailableText` and
-      `SlowAnswerWindow`, and the SLK-014 handling: the `try/catch`
-      around the send, the "Could not send the answer" LogWarning and
-      the `HandlerMustNotSend` response (the catch calls the now
-      external `SendAnswerFailureNoticeAsync`).
+    - `SendSlackAnswer` owns (all private except that one public method):
+      the 3-second window (`SlowAnswerWindow`) and the slow-answer notice
+      (`SlowAnswerNoticeText`) and its replacement, all answer parts, the
+      response text (thread note via `ThreadNoteText` and
+      `BuildAnswerText`), the answer-failure notice
+      (`AnswerFailureNoticeText`), the `ToPart` helper, the
+      "Replying to message" log, and the `HandleSlackMessageResponse` it
+      returns.
+    - `HandleSlackMessageUseCase` keeps: `ComposeAnswerAsync` (including
+      the `CalendarUnavailableText` path), `TodayInCalendarZone`, and the
+      `CalendarUnavailableText` constant; the blank-message branch
+      (SLK-008, `NotUnderstoodReply.Swedish`) is passed to the sender as
+      `Task.FromResult`.
     - Constructor dependencies after the change:
       `HandleSlackMessageUseCase` = IMessageIdempotencyService,
       ISlackConfiguration, ICalendarConfiguration, ICalendarClient,
       IConversationAnswerComposer, TimeProvider,
       ILogger<HandleSlackMessageUseCase>, SendSlackAnswer (drops
       ISlackClient — all its uses live in the moved methods);
-      `SendSlackAnswer` = ISlackClient, ILogger<SendSlackAnswer> (does
-      not need TimeProvider).
+      `SendSlackAnswer` = ISlackClient, TimeProvider,
+      ILogger<SendSlackAnswer> (the 3-second window needs the injected
+      clock).
     - DI: `services.AddSingleton<SendSlackAnswer>();` next to the
       existing `AddSingleton<HandleSlackMessageUseCase>()` in
       `src/SlackCalendarBot.Infrastructure/Extensions/SlackInfrastructureExtensions.cs`.
@@ -101,44 +99,13 @@ Owner decisions (2027-01-01):
       pass the sender into the use-case constructor; log assertions for
       the moved set retarget to `ILogger<SendSlackAnswer>` (template,
       arguments and level unchanged — only the category type changes).
-      Then the single file splits: `HandleSlackMessageTests` keeps 17
-      tests (the SLK-001/002/004/005 gates, `CalendarIsStillFetched`,
-      `UsesCalendarsCurrentDateAsToday`,
-      `AppliesCalendarZoneNotServerZone_Slk003`,
-      `BlankMessage_DoesNotReadCalendar_Slk006`,
-      `BlankMessage_DoesNotComposeAnswer`,
-      `CalendarFailsAfterNotice_ResponseIsStillFalse`,
-      `EmptyAnswer_ReplyIsSuppressed`,
-      `EmptyAnswer_MarkedProcessedBeforeBlankCheck`,
-      `CalendarUnavailable_MessageInThread`,
-      `CalendarUnavailable_ResponseIsFalse`,
-      `CalendarUnavailable_ResponseText_MatchesProductRule`,
-      `CalendarUnavailable_ResponseIsSuppressed`,
-      `CalendarFailsBeforeComposer_LogErrorNotException`);
-      `SendSlackAnswerTests` gets 21 tests
-      (`AnswersInThreadWithThreadNote`,
-      `SendsNoticeBeforeAnswer_IsVisibleInThread`,
-      `AnswerFails_NoticeIsNotReplaced_ErrorIsReported`,
-      `AnswerFails_NoticeIsNotReplaced_ErrorIsReported_NoDuplicateNotice`,
-      `AnswerCompletesAfterWindow_NoticeIsReplaced`,
-      `AnswerFailsAfterNotice_ResponseIsStillFalse`,
-      `AnswerContainsOnlySlashes_SendsOnlyOneMessage`,
-      `AnswerContainsManySlashes_SendsOnlyThreeMessages`,
-      `AnswerDoesNotExceedSlackLimit`,
-      `SlowNotice_SentInThread`,
-      `SlowNotice_SameTextAsComposer_Slk007`,
-      `SlowNotice_UsesComposerAnswer_NotItsOwnText_Slk007`,
-      `SlowAnswerWindow_NotDelayedByServerClock`,
-      `SlowAnswerWindow_UsesCalendarTimezone_Slk003`,
-      `SlowAnswerWindow_SameDurationAcrossZones`,
-      `SlowWindow_NotExceededByLlmDelay`,
-      `SlowWindow_NotExceededByCalendarDelay`,
-      `SlowWindow_NotExceededByBothDelays`,
-      `SlowWindow_CalendarDelayOnly_NotReplaced`,
-      `SlowWindow_CalendarDelayOnly_NoticedOnlyOnce`,
-      `SlowWindow_ComposerDelayOnly_Replaced`). Total 38 — all `[Fact]`,
-      so methods = cases. In a later step the moved tests rename from
-      `Execute_…` to `SendAnswer_…`.
+      Then the single file splits: a test method moves to
+      `SendSlackAnswerTests` when its name contains `SlowAnswer`,
+      `FastAnswer` or `AnswerOverSlackLimit`; the one exception is
+      `Execute_SlowAnswer_CalendarFailsAfterNotice_...`, which stays in
+      `HandleSlackMessageTests`. That is 21 methods and 21 cases moved,
+      14 methods and 17 cases kept, 38 cases in total. In a later step
+      the moved tests rename from `Execute_…` to `SendAnswer_…`.
     - Steps (each: build, full test run,
       `dotnet format --verify-no-changes`, own commit pushed to
       `feat/slack-conversation-part-two`, then stop and await
@@ -150,8 +117,9 @@ Owner decisions (2027-01-01):
          and retarget the moved log assertions — all 38 tests stay green
          in the single file —
          `refactor: extract send logic into SendSlackAnswer`.
-      3. Split the test file into `HandleSlackMessageTests` (17) and
-         `SendSlackAnswerTests` (21) — both green, total 38 —
+      3. Split the test file into `HandleSlackMessageTests` (14 methods,
+         17 cases) and `SendSlackAnswerTests` (21 methods, 21 cases) —
+         both green, 38 cases in total —
          `test: split HandleSlackMessage tests by class`.
       4. Rename the moved tests `Execute_…` → `SendAnswer_…` —
          `test: rename moved sender tests to SendAnswer`.
@@ -207,7 +175,17 @@ Out of scope (confirmed with plan 0009): event creation/change
   `1cea12b`, `bb625ac`, `3fc18ec`, `a8d7559`. Verified: 397 tests passed
   locally, 9 database tests skipped locally and run in GitHub Actions.
 - 5.5.3b recorded 2027-01-02: the answer-sender extraction, phase before
-  5.5.4, split of the 38 tests into 17 + 21 and the rename of the moved
-  tests (`Execute_…` → `SendAnswer_…`) in a separate step.
+  5.5.4. `SendSlackAnswer` owns everything after the answer task is
+  created (the 3-second window, the notice and its replacement, all
+  parts, the failure notice, the "Replying to message" log and the
+  response) behind one public `SendAnswerAsync(request, answerTask,
+  cancellationToken)`; the use case keeps the gates, `MarkAsProcessed`,
+  the blank reply (as `Task.FromResult`), `ComposeAnswerAsync`,
+  `TodayInCalendarZone` and `CalendarUnavailableText`. The 38 tests split
+  into 21 moved (methods with `SlowAnswer`/`FastAnswer`/
+  `AnswerOverSlackLimit`, except
+  `Execute_SlowAnswer_CalendarFailsAfterNotice_...`) and 14 kept methods
+  (17 cases); the moved tests rename (`Execute_…` → `SendAnswer_…`) in a
+  separate step.
 - Next: 5.5.3b step 2 (the extraction) awaits approval.
 - Open questions: none.
