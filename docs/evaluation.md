@@ -40,6 +40,7 @@ Answers question 2.
 | 2026-12-30 | Plan 0007, phase 3: Gemma's summary could not be trusted | Let Qwen review the phase against the requirements, in a new session | Found most of the gaps without a cloud model |
 | 2026-12-30 | Plan 0007, phase 7 (phase 4 at the time): `qwen3-coder:30b` overwrote `docs/evaluation.md` when asked to add a journal entry | Detected at the last minute. Reverted with git and reset the whole bad Phase 4 tree | Yes. The journal survived. Lesson: review `git diff` of shared documents after agent edits. The journal is append-only |
 | 2027-01-01 | Plan 0010, phase 5.5.3: The phase was too large. Direct answers, notice replacement and failure rules were one step, and the build was red from the start, so nothing could be committed until everything was done | Split it into five small steps that each keep the build green. Each prompt names the files, gives one change and states the first action | Yes. Step 1 took 2 minutes and 14 seconds. The context was not changed |
+| 2027-01-02 | No plan: qwen3.8:27b looped, and after repeated compaction it invented 34 test names in plan 0010, phase 5.5.3b (commit d8a0c60) | Reasoning effort low and top_p 0.95 did not solve it. Then raised the context from 64000 to 96000 in Ollama and OpenCode | The next task finished in 5.5 minutes without compaction, and every name was correct (commit d5c6f96). The prompt was also more exact |
 
 ## Observations
 
