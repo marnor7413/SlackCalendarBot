@@ -145,7 +145,7 @@ Owner decisions (2027-01-01):
       member-facing texts, log levels and response values; no new
       dependencies.
 
-- [ ] 5.5.3c Bug fix: tell the member when the slow answer also fails (Application)
+- [x] 5.5.3c Bug fix: tell the member when the slow answer also fails (Application)
     - Goal: in `ReplaceNoticeWithAnswerAsync`, when the slow-answer notice
       could not be sent, the answer is sent as a new message — and if
       that send fails too, the exception escaped to the handler and the
@@ -216,6 +216,14 @@ Out of scope (confirmed with plan 0009): event creation/change
   Commits: `1fe1797` (extraction), `4e4e361` (split), `1ebce2f` (rename)
   and this docs commit. Verified: 397 tests passed locally, 9 database
   tests skipped locally and run in GitHub Actions.
-- Next: 5.5.3c awaits approval (implemented in commit `0afea41`),
-  then 5.5.4.
+- 5.5.3c completed and approved 2027-01-02: when the slow-answer notice
+  could not be sent, a failing answer send no longer escapes to the
+  handler. Both the fast path and the notice-failed path now share one
+  method that sends the answer or the one failure notice in the same
+  conversation, never re-sends the answer and never throws (SLK-014,
+  ANN-010, LOG-001). Commits: `0afea41` (tests and fix) and this docs
+  commit. Verified: 399 tests passed locally, 9 database tests skipped
+  locally and run in GitHub Actions; `dotnet format --verify-no-changes`
+  green.
+- Next: 5.5.4.
 - Open questions: none.
