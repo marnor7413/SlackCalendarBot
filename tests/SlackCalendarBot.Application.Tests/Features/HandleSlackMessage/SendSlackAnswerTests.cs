@@ -38,7 +38,6 @@ public sealed class SendSlackAnswerTests
 
         await fakes.Slack.Received(2).SendMessageAsync("D-private", Arg.Any<SlackMessagePart>(), Arg.Is<string?>(threadId => threadId == null), Arg.Any<CancellationToken>()); // The answer is split into exactly two sendable parts, sent in order (SLK-012)
         Assert.Equal(longAnswer, string.Concat(sentParts.SelectMany(part => part.Segments).Select(segment => segment.Content))); // The parts together carry the whole answer, in order (SLK-012)
-        Assert.True(response.HandlerMustNotSend, "the answer is already in Slack, so the handler must not send it again (SLK-004)");
     }
 
     [Fact]
@@ -58,7 +57,6 @@ public sealed class SendSlackAnswerTests
         await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == SlowAnswerNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), "thread-1", Arg.Any<CancellationToken>()); // The notice stays in the question's thread (SLK-003)
         await fakes.Slack.Received(1).UpdateMessageAsync(AppointedChannel, NoticeTs, Arg.Is<SlackMessagePart>(p => p.Text == $"{AnswerText}\n{ThreadNoteText}" && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.Markdown), Arg.Any<CancellationToken>()); // The same message becomes the answer
         Assert.False(response.ShouldReply, "the answer is already in Slack, so the handler must not send it again (SLK-004)");
-        Assert.True(response.HandlerMustNotSend);
     }
 
     [Fact]
@@ -78,7 +76,6 @@ public sealed class SendSlackAnswerTests
         await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == SlowAnswerNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), "thread-1", Arg.Any<CancellationToken>()); // The notice send is attempted and fails
         await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == $"{AnswerText}\n{ThreadNoteText}"), "thread-1", Arg.Any<CancellationToken>()); // The member still gets the answer as a normal message, exactly once, in the thread with the thread note (SLK-003, SLK-010)
         await fakes.Slack.DidNotReceive().UpdateMessageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<CancellationToken>()); // No notice reached Slack, so there is nothing to replace
-        Assert.True(response.HandlerMustNotSend, "the answer is already in Slack, so the handler must not send it again (SLK-004)");
     }
 
     [Fact]
@@ -98,7 +95,6 @@ public sealed class SendSlackAnswerTests
         await fakes.Slack.Received(1).SendMessageAsync("D-private", Arg.Is<SlackMessagePart>(p => p.Text == SlowAnswerNoticeText), Arg.Is<string?>(threadId => threadId == null), Arg.Any<CancellationToken>()); // The notice is attempted in the DM, without a thread
         await fakes.Slack.Received(1).SendMessageAsync("D-private", Arg.Is<SlackMessagePart>(p => p.Text == AnswerText), Arg.Is<string?>(threadId => threadId == null), Arg.Any<CancellationToken>()); // The member still gets the answer, exactly once, without a thread and without the thread note (SLK-003, SLK-010)
         await fakes.Slack.DidNotReceive().UpdateMessageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<CancellationToken>()); // No notice reached Slack, so there is nothing to replace
-        Assert.True(response.HandlerMustNotSend, "the answer is already in Slack, so the handler must not send it again (SLK-004)");
     }
 
     [Fact]
@@ -122,7 +118,6 @@ public sealed class SendSlackAnswerTests
         await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == $"{AnswerText}\n{ThreadNoteText}" && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.Markdown), "thread-1", Arg.Any<CancellationToken>()); // The answer was attempted exactly once and never resent (ANN-010)
         await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == AnswerFailureNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), "thread-1", Arg.Any<CancellationToken>()); // The member is told the answer likely did not arrive, in the same thread (SLK-014)
         Assert.False(response.ShouldReply, "no answer is in Slack; the handler must not send one");
-        Assert.True(response.HandlerMustNotSend);
 
         var warning = Assert.Single(
             fakes.Logger.ReceivedCalls(),
@@ -152,7 +147,6 @@ public sealed class SendSlackAnswerTests
 
         await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == AnswerFailureNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), "thread-1", Arg.Any<CancellationToken>()); // The failure notice was attempted exactly once (SLK-014)
         Assert.False(response.ShouldReply, "no answer is in Slack; the handler must not send one");
-        Assert.True(response.HandlerMustNotSend);
 
         var warnings = fakes.Logger
             .ReceivedCalls()
@@ -182,7 +176,6 @@ public sealed class SendSlackAnswerTests
         await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == SlowAnswerNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), "thread-1", Arg.Any<CancellationToken>()); // The notice that was sent
         await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == $"{AnswerText}\n{ThreadNoteText}" && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.Markdown), "thread-1", Arg.Any<CancellationToken>()); // The answer, exactly once (ANN-010)
         Assert.False(response.ShouldReply, "the answer has already been sent, so a second send would be a duplicate (SLK-004)");
-        Assert.True(response.HandlerMustNotSend);
     }
 
     [Fact]
@@ -204,7 +197,6 @@ public sealed class SendSlackAnswerTests
 
         await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == SlowAnswerNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), Arg.Any<string?>(), Arg.Any<CancellationToken>()); // Only the notice went out; resending could write the answer twice (ANN-010)
         Assert.False(response.ShouldReply);
-        Assert.True(response.HandlerMustNotSend);
         fakes.Logger.Received(1).Log(
             LogLevel.Warning,
             Arg.Any<EventId>(),
@@ -236,7 +228,6 @@ public sealed class SendSlackAnswerTests
         await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == $"{AnswerText}\n{ThreadNoteText}" && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.Markdown), "thread-1", Arg.Any<CancellationToken>()); // The answer was attempted exactly once, and never again (ANN-010)
         await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == AnswerFailureNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), "thread-1", Arg.Any<CancellationToken>()); // The member is told the answer likely did not arrive, in the same thread (SLK-014)
         Assert.False(response.ShouldReply, "no answer is in Slack; the handler must not send one");
-        Assert.True(response.HandlerMustNotSend);
 
         var warning = Assert.Single(
             fakes.Logger.ReceivedCalls(),
@@ -264,7 +255,6 @@ public sealed class SendSlackAnswerTests
         await fakes.Slack.DidNotReceive().SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == $"{AnswerText}\n{ThreadNoteText}"), Arg.Any<string?>(), Arg.Any<CancellationToken>()); // The answer is never sent again, even though the notice is still showing (ANN-010)
         await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == AnswerFailureNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), "thread-1", Arg.Any<CancellationToken>()); // The member is told the answer may not have arrived (SLK-014)
         Assert.False(response.ShouldReply);
-        Assert.True(response.HandlerMustNotSend);
         fakes.Logger.Received(1).Log(
             LogLevel.Warning,
             Arg.Any<EventId>(),
@@ -290,7 +280,6 @@ public sealed class SendSlackAnswerTests
 
         await fakes.Slack.Received(1).UpdateMessageAsync(AppointedChannel, NoticeTs, Arg.Is<SlackMessagePart>(part => part.Segments.Count == 1 && part.Segments[0].Kind == SlackMessageSegmentKind.Markdown && !part.Segments[0].Content.EndsWith(ThreadNoteText, StringComparison.Ordinal)), Arg.Any<CancellationToken>()); // The first part replaces the notice (SLK-009)
         await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(part => part.Segments.Count == 1 && part.Segments[0].Content.EndsWith($"\n{ThreadNoteText}", StringComparison.Ordinal)), "thread-1", Arg.Any<CancellationToken>()); // The second part follows in the notice's thread, the note last (SLK-010, SLK-012)
-        Assert.True(response.HandlerMustNotSend, "the answer is already in Slack, so the handler must not send it again (SLK-004)");
     }
 
     [Fact]
@@ -313,7 +302,6 @@ public sealed class SendSlackAnswerTests
         await fakes.Slack.Received(1).SendMessageAsync("D-private", Arg.Is<SlackMessagePart>(part => part.Segments.Count == 1 && part.Segments[0].Kind == SlackMessageSegmentKind.Markdown), Arg.Is<string?>(threadId => threadId == null), Arg.Any<CancellationToken>()); // The follow-up part is also delivered without a thread
         await fakes.Slack.DidNotReceive().SendMessageAsync("D-private", Arg.Any<SlackMessagePart>(), Arg.Is<string?>(threadId => threadId != null), Arg.Any<CancellationToken>()); // In a DM nothing is ever posted in a thread, even if the question had one (SLK-009)
         await fakes.Slack.DidNotReceive().SendMessageAsync("D-private", Arg.Is<SlackMessagePart>(part => part.Segments.Count == 1 && part.Segments[0].Content.EndsWith($"\n{ThreadNoteText}", StringComparison.Ordinal)), Arg.Any<string?>(), Arg.Any<CancellationToken>()); // None of the parts carries the note either (SLK-010)
-        Assert.True(response.HandlerMustNotSend, "the answer is already in Slack, so the handler must not send it again (SLK-004)");
     }
 
     [Fact]
@@ -344,7 +332,6 @@ public sealed class SendSlackAnswerTests
         Assert.DoesNotContain(ThreadNoteText, markdownSends[0].Segments[0].Content); // the first part goes first, without the note
         Assert.EndsWith($"\n{ThreadNoteText}", markdownSends[1].Segments[0].Content); // the final part, with the note, follows (SLK-010)
         Assert.False(response.ShouldReply, "the answer has already been sent, so a second send would be a duplicate (SLK-004)");
-        Assert.True(response.HandlerMustNotSend);
     }
 
     [Fact]
@@ -368,7 +355,6 @@ public sealed class SendSlackAnswerTests
         await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == SlowAnswerNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), Arg.Any<string?>(), Arg.Any<CancellationToken>()); // Only the notice went out
         await fakes.Slack.DidNotReceive().SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(part => part.Segments.Count == 1 && part.Segments[0].Kind == SlackMessageSegmentKind.Markdown), Arg.Any<string?>(), Arg.Any<CancellationToken>()); // Resending could write the answer twice (ANN-010)
         Assert.False(response.ShouldReply);
-        Assert.True(response.HandlerMustNotSend);
         fakes.Logger.Received(1).Log(
             LogLevel.Warning,
             Arg.Any<EventId>(),
@@ -399,7 +385,6 @@ public sealed class SendSlackAnswerTests
         await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(part => part.Segments.Count == 1 && part.Segments[0].Content.EndsWith($"\n{ThreadNoteText}", StringComparison.Ordinal)), "thread-1", Arg.Any<CancellationToken>()); // The failed part is attempted exactly once and never resent (SLK-004)
         await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == AnswerFailureNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), "thread-1", Arg.Any<CancellationToken>()); // The member is told the whole answer did not arrive (SLK-014)
         Assert.False(response.ShouldReply);
-        Assert.True(response.HandlerMustNotSend, "the first part is already in Slack, so the handler must not send any part again (SLK-004)");
 
         var warning = Assert.Single(
             fakes.Logger.ReceivedCalls(),
@@ -433,7 +418,6 @@ public sealed class SendSlackAnswerTests
         await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(part => part.Segments.Count == 1 && part.Segments[0].Content.EndsWith($"\n{ThreadNoteText}", StringComparison.Ordinal)), "thread-1", Arg.Any<CancellationToken>()); // The failed part is attempted exactly once and never resent (SLK-004)
         await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == AnswerFailureNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), "thread-1", Arg.Any<CancellationToken>()); // The member is told the whole answer did not arrive (SLK-014)
         Assert.False(response.ShouldReply, "the first part is already in Slack, so the handler must not send any part again (SLK-004)");
-        Assert.True(response.HandlerMustNotSend);
 
         var warning = Assert.Single(
             fakes.Logger.ReceivedCalls(),
@@ -467,7 +451,6 @@ public sealed class SendSlackAnswerTests
         await fakes.Slack.DidNotReceive().SendMessageAsync("D-private", Arg.Is<SlackMessagePart>(p => p.Text == SlowAnswerNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), "d-thread-1", Arg.Any<CancellationToken>());
         await fakes.Slack.Received(1).UpdateMessageAsync("D-private", NoticeTs, Arg.Is<SlackMessagePart>(p => p.Text == AnswerText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.Markdown), Arg.Any<CancellationToken>()); // A private reply has no thread note (SLK-010)
         Assert.False(response.ShouldReply);
-        Assert.True(response.HandlerMustNotSend);
     }
 
     [Fact]
@@ -478,7 +461,7 @@ public sealed class SendSlackAnswerTests
         var response = await fakes.Sender.SendAnswerAsync(PrivateMessage(), Task.FromResult(AnswerText), CancellationToken.None);
 
         Assert.True(response.ShouldReply);
-        Assert.Equal(AnswerText, response.Text);
+        await fakes.Slack.Received(1).SendMessageAsync("D-private", Arg.Is<SlackMessagePart>(p => p.Text == AnswerText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.Markdown), Arg.Is<string?>(threadId => threadId == null), Arg.Any<CancellationToken>()); // The answer was sent in the DM, without a thread
         await fakes.Slack.DidNotReceive().SendMessageAsync(Arg.Any<string>(), Arg.Is<SlackMessagePart>(p => p.Text == SlowAnswerNoticeText), Arg.Any<string?>(), Arg.Any<CancellationToken>()); // The answer itself is sent, but never the slow-answer notice
         await fakes.Slack.DidNotReceive().UpdateMessageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<CancellationToken>()); // A quick answer never leaves a notice behind
     }
@@ -498,8 +481,6 @@ public sealed class SendSlackAnswerTests
         await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(part => part.Segments.Count == 1 && part.Segments[0].Content.EndsWith($"\n{ThreadNoteText}", StringComparison.Ordinal)), "thread-1", Arg.Any<CancellationToken>()); // The failed part is attempted exactly once and never resent (SLK-004)
         await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == AnswerFailureNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), "thread-1", Arg.Any<CancellationToken>()); // The member is told the whole answer did not arrive (SLK-014)
         Assert.True(response.ShouldReply);
-        Assert.True(response.ReplyInThread);
-        Assert.True(response.HandlerMustNotSend, "the first part is already in Slack, so the handler must not send any part again (SLK-004)");
 
         var warning = Assert.Single(
             fakes.Logger.ReceivedCalls(),
@@ -521,7 +502,6 @@ public sealed class SendSlackAnswerTests
         await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == $"{AnswerText}\n{ThreadNoteText}" && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.Markdown), "thread-1", Arg.Any<CancellationToken>()); // The answer was attempted exactly once (ANN-010)
         await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == AnswerFailureNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), "thread-1", Arg.Any<CancellationToken>()); // The member is told the answer likely did not arrive, in the same thread (SLK-014)
         Assert.False(response.ShouldReply, "no answer is in Slack; the handler must not send one");
-        Assert.True(response.HandlerMustNotSend);
 
         var warning = Assert.Single(
             fakes.Logger.ReceivedCalls(),
@@ -542,7 +522,6 @@ public sealed class SendSlackAnswerTests
         await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == $"{AnswerText}\n{ThreadNoteText}" && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.Markdown), "thread-1", Arg.Any<CancellationToken>()); // The answer was attempted exactly once (ANN-010)
         await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == AnswerFailureNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), "thread-1", Arg.Any<CancellationToken>()); // The member is told the answer may not have arrived (SLK-014)
         Assert.False(response.ShouldReply, "no answer is in Slack; the handler must not send one");
-        Assert.True(response.HandlerMustNotSend);
 
         var warning = Assert.Single(
             fakes.Logger.ReceivedCalls(),
@@ -565,7 +544,6 @@ public sealed class SendSlackAnswerTests
 
         await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == AnswerFailureNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), "thread-1", Arg.Any<CancellationToken>()); // The notice was attempted exactly once
         Assert.False(response.ShouldReply, "no answer is in Slack; the handler must not send one");
-        Assert.True(response.HandlerMustNotSend);
 
         var warnings = fakes.Logger
             .ReceivedCalls()
@@ -590,7 +568,6 @@ public sealed class SendSlackAnswerTests
         await fakes.Slack.Received(1).SendMessageAsync("D-private", Arg.Is<SlackMessagePart>(p => p.Text == AnswerFailureNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), Arg.Is<string?>(threadId => threadId == null), Arg.Any<CancellationToken>()); // The notice stays in the conversation, even though the question arrived in a thread (SLK-014, SLK-009)
         await fakes.Slack.DidNotReceive().SendMessageAsync("D-private", Arg.Is<SlackMessagePart>(p => p.Text == AnswerFailureNoticeText), "d-thread-1", Arg.Any<CancellationToken>());
         Assert.False(response.ShouldReply, "no answer is in Slack; the handler must not send one");
-        Assert.True(response.HandlerMustNotSend);
 
         var warning = Assert.Single(
             fakes.Logger.ReceivedCalls(),

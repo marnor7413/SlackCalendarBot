@@ -7,21 +7,15 @@ namespace SlackCalendarBot.Application.Features.HandleSlackMessage;
 /// <summary>
 /// Sends the answer a member asked for (CAL-005). Everything after the answer task is created
 /// lives here: the slow-answer notice and its replacement (SLK-009), every answer part (SLK-012),
-/// the thread note that ends a channel answer (SLK-010), the one failure notice when an answer or
-/// a part of it does not arrive (SLK-014), and the response the caller uses to decide whether to
-/// send again (SLK-004).
+/// the thread note that ends a channel answer (SLK-010), and the one failure notice when an
+/// answer or a part of it does not arrive (SLK-014). Everything it sends is put into Slack
+/// itself, so the handler sends nothing (SLK-004).
 /// </summary>
 public sealed class SendSlackAnswer
 {
     private readonly ISlackClient _slackClient;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<SendSlackAnswer> _logger;
-
-    /// <summary>
-    /// The short note that ends every answer in a channel, telling the member how to ask more
-    /// (SLK-010).
-    /// </summary>
-    private const string ThreadNoteText = "Vill du skriva mer? Börja med @kalenderbert eller skriv till mig privat.";
 
     /// <summary>
     /// The notice posted when the answer is not ready within the window (SLK-009). It is written by
@@ -55,10 +49,8 @@ public sealed class SendSlackAnswer
     /// Delivers the answer behind <paramref name="answerTask"/> to the member. A quick answer is sent
     /// in the question's thread in a channel (SLK-003, SLK-010) or in the DM, never threaded
     /// (SLK-009); an answer not ready within the window gets the short notice first, which is
-    /// replaced by the answer once it arrives (SLK-009). Whatever happens, the returned
-    /// <see cref="HandleSlackMessageResponse"/> tells the caller whether anything is already in
-    /// Slack, so the member gets exactly one answer (SLK-004) and one failure notice at most
-    /// (SLK-014).
+    /// replaced by the answer once it arrives (SLK-009). Whatever happens, the member gets exactly
+    /// one answer (SLK-004) and one failure notice at most (SLK-014).
     /// </summary>
     public async Task<HandleSlackMessageResponse> SendAnswerAsync(
         HandleSlackMessageRequest request,
@@ -171,7 +163,7 @@ public sealed class SendSlackAnswer
                     "Could not send the answer as a new message for {MessageId}",
                     request.MessageId);
                 await SendAnswerFailureNoticeAsync(request, cancellationToken);
-                return new HandleSlackMessageResponse(false, HandlerMustNotSend: true);
+                return new HandleSlackMessageResponse(false);
             }
         }
         catch (Exception ex)
@@ -183,7 +175,7 @@ public sealed class SendSlackAnswer
                 "Replacing the slow-answer notice has an unknown outcome for message {MessageId}; not re-sending the answer",
                 request.MessageId);
             await SendAnswerFailureNoticeAsync(request, cancellationToken);
-            return new HandleSlackMessageResponse(false, HandlerMustNotSend: true);
+            return new HandleSlackMessageResponse(false);
         }
 
         // SLK-004: the first part is already in Slack, so each later part is attempted once, and
@@ -191,14 +183,13 @@ public sealed class SendSlackAnswer
         await SendRemainingPartsAsync(request, parts, noticeThreadId, cancellationToken);
 
         // The answer is already in Slack, so the caller must not send it again (SLK-004)
-        return new HandleSlackMessageResponse(false, HandlerMustNotSend: true);
+        return new HandleSlackMessageResponse(false);
     }
 
     /// <summary>
     /// Sends the answer in the normal place, or tells the member in the same conversation that
     /// it could not be delivered (SLK-014): one fixed failure notice, the answer is never
-    /// re-sent (ANN-010), and no failure escapes (LOG-001). The response tells the caller
-    /// whether the answer is already in Slack, so it is never sent twice (SLK-004).
+    /// re-sent (ANN-010), and no failure escapes (LOG-001).
     /// </summary>
     private async Task<HandleSlackMessageResponse> SendAnswerOrFailureNoticeAsync(
         HandleSlackMessageRequest request,
@@ -215,14 +206,11 @@ public sealed class SendSlackAnswer
             // fixed failure notice, the answer is never re-sent, and the failure never escapes (LOG-001)
             _logger.LogWarning(ex, "Could not send the answer for message {MessageId}", request.MessageId);
             await SendAnswerFailureNoticeAsync(request, cancellationToken);
-            return new HandleSlackMessageResponse(false, HandlerMustNotSend: true);
+            return new HandleSlackMessageResponse(false);
         }
 
-        // The answer is already in Slack, so the handler must not send it again (SLK-004).
-        var text = BuildAnswerText(request.IsPrivateMessage, answer);
-        return request.IsPrivateMessage
-            ? new HandleSlackMessageResponse(true, text, false, HandlerMustNotSend: true)
-            : new HandleSlackMessageResponse(true, text, true, HandlerMustNotSend: true);
+        // The answer is in Slack, so the handler only logs the decision (SLK-004)
+        return new HandleSlackMessageResponse(true);
     }
 
     /// <summary>
@@ -294,13 +282,6 @@ public sealed class SendSlackAnswer
                 request.MessageId);
         }
     }
-
-    /// <summary>
-    /// SLK-010: only a channel answer ends with the note on how to continue; a private answer is
-    /// the plain answer text.
-    /// </summary>
-    private static string BuildAnswerText(bool isPrivateMessage, string answer)
-        => isPrivateMessage ? answer : $"{answer}\n{ThreadNoteText}";
 
     /// <summary>
     /// Wraps one composed text as a single-segment part: the text is the display content and

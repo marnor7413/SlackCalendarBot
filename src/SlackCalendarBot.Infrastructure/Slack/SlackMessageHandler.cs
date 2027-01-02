@@ -1,22 +1,18 @@
 using Microsoft.Extensions.Logging;
 using SlackNet;
 using SlackNet.Events;
-using SlackCalendarBot.Application.Abstractions;
 using SlackCalendarBot.Application.Features.HandleSlackMessage;
-using SlackCalendarBot.Application.Messages;
 
 namespace SlackCalendarBot.Infrastructure.Slack;
 
 public sealed class SlackMessageHandler : IEventHandler<MessageEvent>
 {
     private readonly HandleSlackMessageUseCase _useCase;
-    private readonly ISlackClient _slackClient;
     private readonly ILogger<SlackMessageHandler> _logger;
 
-    public SlackMessageHandler(HandleSlackMessageUseCase useCase, ISlackClient slackClient, ILogger<SlackMessageHandler> logger)
+    public SlackMessageHandler(HandleSlackMessageUseCase useCase, ILogger<SlackMessageHandler> logger)
     {
         _useCase = useCase;
-        _slackClient = slackClient;
         _logger = logger;
         _logger.LogInformation("SlackMessageHandler: Constructor called");
     }
@@ -53,20 +49,10 @@ public sealed class SlackMessageHandler : IEventHandler<MessageEvent>
 
             var response = await _useCase.ExecuteAsync(request, CancellationToken.None);
 
-            // SLK-004: the use case may already have put the answer into Slack (SLK-009 slow path),
-            // in which case sending it again would be a duplicate
-            if (response.ShouldReply && !response.HandlerMustNotSend)
+            // The use case sends every answer and notice itself (SLK-004); the handler only logs
+            if (response.ShouldReply)
             {
                 _logger.LogInformation("SlackMessageHandler: Decided to reply to message in {Channel}", messageEvent.Channel);
-                // The reply is always composed text (SLK-004) and, being LLM output, renders as Markdown (LLM-014)
-                var text = response.Text!;
-                await _slackClient.SendMessageAsync(
-                    messageEvent.Channel,
-                    new SlackMessagePart
-                    {
-                        Text = text,
-                        Segments = [new SlackMessageSegment { Kind = SlackMessageSegmentKind.Markdown, Content = text }]
-                    });
             }
             else
             {
