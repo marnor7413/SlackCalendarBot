@@ -206,7 +206,7 @@ Owner decisions (2027-01-01):
       files still asserts what was sent to Slack, or that nothing was sent;
       the handlers no longer reference `ISlackClient`.
 
-- [ ] 6. Wiring, docs, final check
+- [x] 6. Wiring, docs, final check
     - Goal: DI registration in Host, a `README.md` note about the new
       conversation capability, final full gate.
     - Affected files: `src/SlackCalendarBot.Host/`; `README.md`.
@@ -268,5 +268,16 @@ Out of scope (confirmed with plan 0009): event creation/change
   log line and no longer reference `ISlackClient`. What the bot sends to Slack
   and the `ShouldReply` values are unchanged (SLK-004). Commit: `d311a49` (work)
   and this docs commit (approval). Verified: build, tests and formatting green.
-- Next: phase 6.
+- 6 completed and approved 2027-01-02: the Host DI for the Slack conversation was
+  checked and is already in place — `AddSlackInfrastructure` registers
+  `SendSlackAnswer` and `HandleSlackMessageUseCase`, and `AddSlackNet` registers
+  the two handlers — so it is unchanged. The README gains a member-facing section
+  (what members can do in Slack, and what they see when an answer is slow, long,
+  or fails) and the context is corrected to 96000 tokens. Commit: `5a67dcf`
+  (README) and this docs commit (phase tick). Verified: build 0 warnings, 402
+  tests passed, 9 database tests skipped locally and run in GitHub Actions,
+  `dotnet format --verify-no-changes` clean.
+- Closed 2027-01-02: all phases complete (5.5.3, 5.5.3b, 5.5.3c, 5.5.4, 5.5.5, 6);
+  all boxes ticked and this Status section closed. Branch
+  `feat/slack-conversation-part-two`.
 - Open questions: none.
