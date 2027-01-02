@@ -70,8 +70,8 @@ Business rules live in `docs/business-rules/`.
 
 `docs/evaluation.md` is a shared journal.
 
-- It is append-only. When asked to record an entry, add rows to the correct table. Never rewrite or replace existing content.
-- If existing content is changed or overwritten, report it and revert it with `git restore docs/evaluation.md`. Do not silently fix it.
+- Add rows last in the correct table, and only when I ask for it. Change an existing row only when I say exactly which row and what to change.
+- Edit the file in place. Never write the whole file again. If other content is changed by mistake, revert it with `git restore docs/evaluation.md` and report it.
 
 ## Commands
 Run from the directory that contains the solution file.
@@ -99,39 +99,22 @@ When the principles conflict:
 
 ## Workflow
 
-1. Read the affected code, its callers and its tests before changing anything.
-2. Follow the planning rules in the global AGENTS.md.
-3. Make the smallest change that fully solves the task. Suggest unrelated refactoring separately.
-4. For bug fixes, first write a test that fails because of the bug. Then fix the cause, not the symptom.
-5. Build, test and check formatting before saying you are done.
+Follow the global AGENTS.md for requirements, plans, phases, branches and commits. In addition:
 
-Stop and ask before writing code if:
-
-- a requirement is unclear, incomplete or has several interpretations
-- the requirement contradicts the existing code, tests or documentation
-- you need information that is not in the repository
-
-Never guess about behavior, business rules or data. Ask all questions at once, explain what each answer affects and recommend an option. Decide purely technical details that do not affect behavior yourself and state what you chose.
-
-If these rules conflict with an established pattern in the repository, follow the existing pattern and point out the deviation. The security rules always apply.
+1. Read the code you will change and the tests that cover it. Read callers only when a signature or behavior changes.
+2. Make the smallest change that fully solves the task. Suggest unrelated refactoring separately.
+3. For bug fixes and behavior changes, first write a test that fails for the right reason, and show the failure in your report. Then make the change. Fix the cause of a bug, not the symptom. Refactorings keep the existing tests green instead.
+4. Follow established patterns in the repository. If they conflict with the rules below, follow the pattern and point out the deviation. The security rules always apply.
 
 ## Git
 
-Commit and push often so that the work can be reviewed locally while it is in progress. You have standing permission to commit and push to your working branch without asking.
-
-- Never commit or push directly to the default branch. Create a branch for each task, for example `feat/create-calendar-event` or `fix/duplicate-events`.
-- Commit after each small, complete step that can be reviewed on its own. Do not save everything for one large commit at the end.
-- Before each commit, build, run the tests and check formatting. Every commit must pass all three. Commit a bug fix together with the test that proves it.
-- Push immediately after each commit. Use `git push -u origin <branch>` the first time.
-- Before you stop to ask a question or finish, commit and push all completed work. If something unfinished is left uncommitted, say so.
+- Every commit must build, pass the tests and pass the formatting check. Commit a bug fix together with the test that proves it.
 - Review `git status` and `git diff --staged` before each commit. Stage only files that belong to the step and never commit secrets, tokens or local settings.
-- Write commit messages in English and in the imperative, using Conventional Commits with a subject of at most 50 characters, for example `feat: validate time zone when creating events`. Explain why in the body if it is not obvious.
 - Do not mix refactoring and behavior changes in the same commit.
-- Never amend, rebase or force push commits that have been pushed. Correct mistakes with a new commit.
+- Never amend or rebase commits that have been pushed. Correct mistakes with a new commit.
 - Run `git pull --ff-only` before you continue on a branch that may have been changed by someone else. If it fails, stop and ask.
-- Do not merge or open a pull request unless asked.
-
-After each push, state the branch, the commit hash and what to review.
+- Before you stop, commit and push all completed work. If something unfinished is left uncommitted, say so.
+- After each push, state the branch, the commit hash and what to review.
 
 ## Clean Code
 
@@ -192,14 +175,13 @@ Read `TargetFramework`, `LangVersion` and `global.json` first. Use modern langua
 - Test business rules in Domain and Application without a database or web server.
 - Test database logic against the same database engine as production, not EF Core InMemory.
 - Cover normal cases, boundary values and failures for the logic you change.
-- Name tests after scenario and expected result, for example `Cancel_WhenOrderIsShipped_ReturnsConflict`.
 - Only mock boundaries to external systems. Use real domain objects.
 - Keep tests deterministic: no real clock, no `Thread.Sleep` and no dependency on execution order.
-- Never weaken, skip or remove a test to get a green build.
+- Never weaken, skip or remove a test to get a green build. In a refactoring, tests may be moved, split or renamed as long as what they check stays the same.
 - Use xUnit v3 (`xunit.v3` 3.2.2, not 4.x), NSubstitute and AutoFixture. Never use Moq.
 - Test projects: `tests/SlackCalendarBot.Domain.Tests`, `tests/SlackCalendarBot.Application.Tests` and `tests/SlackCalendarBot.Infrastructure.Tests`.
 - Test projects need `OutputType` Exe, `IsTestProject` true and `TestingPlatformDotnetTestSupport` true. Without them `dotnet test` fails with "testhost.dll not found".
-- Name tests `Method_Scenario_ExpectedResult` and structure them as Arrange, Act, Assert.
+- Name tests `Method_Scenario_ExpectedResult`, for example `Cancel_WhenOrderIsShipped_ReturnsConflict`, and structure them as Arrange, Act, Assert.
 
 ## Security
 
@@ -210,6 +192,8 @@ Read `TargetFramework`, `LangVersion` and `global.json` first. Use modern langua
 - Never disable certificate validation, authentication or authorization to make something work.
 
 ## Always ask first
+
+An approved plan that states the change counts as approval.
 
 - New or upgraded NuGet packages (state the reason, license and alternatives)
 - New migrations or other schema changes

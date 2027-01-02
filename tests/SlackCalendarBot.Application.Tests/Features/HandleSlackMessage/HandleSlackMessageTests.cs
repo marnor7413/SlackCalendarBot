@@ -26,7 +26,6 @@ public sealed class HandleSlackMessageTests
     private const string AnswerText = "Svar från Bert.";
     private const string ThreadNoteText = "Vill du skriva mer? Börja med @kalenderbert eller skriv till mig privat.";
     private const string CalendarUnavailableText = "Jag är ledsen, jag kan inte läsa kalendern just nu. Försök gärna igen om en liten stund.";
-    private const string SlowAnswerNoticeText = "Ett ögonblick, jag kollar...";
     private const string NoticeTs = "1735000000.123456";
 
     [Fact]
@@ -37,8 +36,7 @@ public sealed class HandleSlackMessageTests
         var response = await fakes.UseCase.ExecuteAsync(BotMessage(), CancellationToken.None);
 
         Assert.False(response.ShouldReply);
-        Assert.Null(response.Text);
-        Assert.False(response.ReplyInThread);
+        await fakes.Slack.DidNotReceive().SendMessageAsync(Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()); // Nothing is sent to Slack
         fakes.Idempotency.DidNotReceive().HasBeenProcessed(MessageId);
         fakes.Idempotency.DidNotReceive().MarkAsProcessed(MessageId);
         ComposerWasNotCalled(fakes);
@@ -53,6 +51,7 @@ public sealed class HandleSlackMessageTests
         var response = await fakes.UseCase.ExecuteAsync(ChannelMention(), CancellationToken.None);
 
         Assert.False(response.ShouldReply);
+        await fakes.Slack.DidNotReceive().SendMessageAsync(Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()); // Nothing is sent to Slack
         fakes.Idempotency.Received(1).HasBeenProcessed(MessageId);
         fakes.Idempotency.DidNotReceive().MarkAsProcessed(MessageId);
         ComposerWasNotCalled(fakes);
@@ -68,6 +67,7 @@ public sealed class HandleSlackMessageTests
         var response = await fakes.UseCase.ExecuteAsync(request, CancellationToken.None);
 
         Assert.False(response.ShouldReply);
+        await fakes.Slack.DidNotReceive().SendMessageAsync(Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()); // Nothing is sent to Slack
         fakes.Idempotency.DidNotReceive().MarkAsProcessed(MessageId);
         ComposerWasNotCalled(fakes);
         CalendarWasNotCalled(fakes);
@@ -81,6 +81,7 @@ public sealed class HandleSlackMessageTests
         var response = await fakes.UseCase.ExecuteAsync(ChannelMention(isMention: false), CancellationToken.None);
 
         Assert.False(response.ShouldReply);
+        await fakes.Slack.DidNotReceive().SendMessageAsync(Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()); // Nothing is sent to Slack
         fakes.Idempotency.DidNotReceive().MarkAsProcessed(MessageId);
         ComposerWasNotCalled(fakes);
         CalendarWasNotCalled(fakes);
@@ -94,9 +95,30 @@ public sealed class HandleSlackMessageTests
         var response = await fakes.UseCase.ExecuteAsync(ChannelMention(), CancellationToken.None);
 
         Assert.True(response.ShouldReply);
-        Assert.True(response.ReplyInThread);
-        Assert.Equal($"{AnswerText}\n{ThreadNoteText}", response.Text);
+        await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == $"{AnswerText}\n{ThreadNoteText}"), "thread-1", Arg.Any<CancellationToken>()); // The answer is sent in the thread with the thread note (SLK-003, SLK-010)
         fakes.Idempotency.Received(1).MarkAsProcessed(MessageId);
+    }
+
+    [Fact]
+    public async Task Execute_ChannelMention_UseCaseSendsAnswerOnceInThreadWithNote_Slk003AndSlk010()
+    {
+        var fakes = Fakes.Create([Event("evt-1", "Städdag", new DateOnly(2027, 1, 11))]);
+
+        var response = await fakes.UseCase.ExecuteAsync(ChannelMention(), CancellationToken.None);
+
+        await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == $"{AnswerText}\n{ThreadNoteText}"), "thread-1", Arg.Any<CancellationToken>()); // The use case sends the answer itself, exactly once, in the thread with the thread note (SLK-003, SLK-010)
+    }
+
+    [Fact]
+    public async Task Execute_PrivateMessage_UseCaseSendsAnswerWithoutThreadOrNote_Slk003AndSlk010()
+    {
+        var fakes = Fakes.Create();
+        var request = new HandleSlackMessageRequest(MessageId, "member-1", false, "D-private", true, false, "d-thread-1", MemberQuestion); // A private message that carries a thread
+
+        var response = await fakes.UseCase.ExecuteAsync(request, CancellationToken.None);
+
+        await fakes.Slack.Received(1).SendMessageAsync("D-private", Arg.Is<SlackMessagePart>(p => p.Text == AnswerText), Arg.Is<string?>(threadId => threadId == null), Arg.Any<CancellationToken>()); // A private reply has no thread note and is never threaded (SLK-003, SLK-010)
+        await fakes.Slack.DidNotReceive().SendMessageAsync(Arg.Any<string>(), Arg.Any<SlackMessagePart>(), "d-thread-1", Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -107,8 +129,7 @@ public sealed class HandleSlackMessageTests
         var response = await fakes.UseCase.ExecuteAsync(PrivateMessage(), CancellationToken.None);
 
         Assert.True(response.ShouldReply);
-        Assert.False(response.ReplyInThread);
-        Assert.Equal(AnswerText, response.Text); // The LLM worded answer is sent unchanged
+        await fakes.Slack.Received(1).SendMessageAsync("D-private", Arg.Is<SlackMessagePart>(p => p.Text == AnswerText), Arg.Is<string?>(threadId => threadId == null), Arg.Any<CancellationToken>()); // The LLM worded answer is sent unchanged, without a thread note (SLK-010)
         fakes.Idempotency.Received(1).MarkAsProcessed(MessageId);
     }
 
@@ -123,7 +144,7 @@ public sealed class HandleSlackMessageTests
         var response = await fakes.UseCase.ExecuteAsync(PrivateMessage(text), CancellationToken.None);
 
         Assert.True(response.ShouldReply);
-        Assert.Equal(NotUnderstoodReply.Swedish, response.Text); // The code sends the fixed Swedish text, the LLM is not involved at all
+        await fakes.Slack.Received(1).SendMessageAsync("D-private", Arg.Is<SlackMessagePart>(p => p.Text == NotUnderstoodReply.Swedish), Arg.Is<string?>(threadId => threadId == null), Arg.Any<CancellationToken>()); // The code sends the fixed Swedish text, the LLM is not involved at all
         fakes.Idempotency.Received(1).MarkAsProcessed(MessageId);
         ComposerWasNotCalled(fakes);
         CalendarWasNotCalled(fakes);
@@ -137,8 +158,7 @@ public sealed class HandleSlackMessageTests
         var response = await fakes.UseCase.ExecuteAsync(ChannelMention(text: null), CancellationToken.None);
 
         Assert.True(response.ShouldReply);
-        Assert.True(response.ReplyInThread);
-        Assert.Equal($"{NotUnderstoodReply.Swedish}\n{ThreadNoteText}", response.Text);
+        await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == $"{NotUnderstoodReply.Swedish}\n{ThreadNoteText}"), "thread-1", Arg.Any<CancellationToken>()); // The fixed Swedish text is sent in the thread with the thread note (SLK-010)
     }
 
     [Fact]
@@ -152,7 +172,7 @@ public sealed class HandleSlackMessageTests
         var response = await fakes.UseCase.ExecuteAsync(PrivateMessage(), CancellationToken.None);
 
         Assert.True(response.ShouldReply); // No technical error is shown to the member, only a short plain reply
-        Assert.Equal(CalendarUnavailableText, response.Text);
+        await fakes.Slack.Received(1).SendMessageAsync("D-private", Arg.Is<SlackMessagePart>(p => p.Text == CalendarUnavailableText), Arg.Is<string?>(threadId => threadId == null), Arg.Any<CancellationToken>()); // The fixed retry text is sent in the DM, without a thread
         ComposerWasNotCalled(fakes);
         fakes.Logger.Received(1).Log(
             LogLevel.Warning,
@@ -182,102 +202,14 @@ public sealed class HandleSlackMessageTests
             .ComposeAsync(Arg.Do<ConversationFacts>(facts => capturedFacts = facts), Arg.Any<CancellationToken>())
             .Returns(AnswerText);
 
-        var response = await fakes.UseCase.ExecuteAsync(PrivateMessage(), CancellationToken.None);
+        await fakes.UseCase.ExecuteAsync(PrivateMessage(), CancellationToken.None);
 
-        Assert.Equal(AnswerText, response.Text);
+        await fakes.Slack.Received(1).SendMessageAsync("D-private", Arg.Is<SlackMessagePart>(p => p.Text == AnswerText), Arg.Is<string?>(threadId => threadId == null), Arg.Any<CancellationToken>()); // The LLM worded answer is sent in the DM, without a thread note
         Assert.NotNull(capturedFacts);
         Assert.Equal(MemberQuestion, capturedFacts!.MemberMessage); // The member's message goes to the LLM exactly as sent
         Assert.Equal("2026-12-28", capturedFacts.TodayIsoDate); // "Today" is decided by the code in the calendar zone, never by the LLM (LLM-005)
         var factsEvent = Assert.Single(capturedFacts.Events);
         Assert.Equal("Städdag", factsEvent.Title);
-    }
-
-    [Fact]
-    public async Task Execute_SlowAnswer_NoticeReplacedInThread_AnswerNotSentTwice_Slk003AndSlk004AndSlk009()
-    {
-        var fakes = Fakes.Create(expiredWindow: true, deferComposer: true);
-        fakes.Slack
-            .SendMessageAsync(Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
-            .Returns(NoticeTs);
-
-        var task = fakes.UseCase.ExecuteAsync(ChannelMention(), CancellationToken.None); // Runs up to the notice send, then awaits the answer
-        fakes.ComposerResult!.TrySetResult(AnswerText);
-
-        var response = await task;
-
-        await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == SlowAnswerNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), "thread-1", Arg.Any<CancellationToken>()); // The notice stays in the question's thread (SLK-003)
-        await fakes.Slack.Received(1).UpdateMessageAsync(AppointedChannel, NoticeTs, Arg.Is<SlackMessagePart>(p => p.Text == $"{AnswerText}\n{ThreadNoteText}" && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.Markdown), Arg.Any<CancellationToken>()); // The same message becomes the answer
-        Assert.False(response.ShouldReply, "the answer is already in Slack, so the handler must not send it again (SLK-004)");
-        Assert.True(response.HandlerMustNotSend);
-    }
-
-    [Fact]
-    public async Task Execute_SlowAnswer_NoticeCannotBeSent_AnswerSentNormally_Slk009()
-    {
-        var fakes = Fakes.Create(expiredWindow: true, deferComposer: true);
-        fakes.Slack
-            .SendMessageAsync(Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
-            .ThrowsAsync(new SlackSendFailedException());
-
-        var task = fakes.UseCase.ExecuteAsync(ChannelMention(), CancellationToken.None); // The notice send fails; the use case falls back to the normal reply
-        fakes.ComposerResult!.TrySetResult(AnswerText);
-
-        var response = await task;
-
-        await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == SlowAnswerNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), "thread-1", Arg.Any<CancellationToken>());
-        await fakes.Slack.DidNotReceive().UpdateMessageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<CancellationToken>()); // No notice reached Slack, so there is nothing to replace
-        Assert.True(response.ShouldReply); // The member must still get the answer as a normal message
-        Assert.True(response.ReplyInThread);
-        Assert.Equal($"{AnswerText}\n{ThreadNoteText}", response.Text);
-    }
-
-    [Fact]
-    public async Task Execute_SlowAnswer_UpdateFailsDefinitely_AnswerSentOnce_Slk004AndAnn010()
-    {
-        var fakes = Fakes.Create(expiredWindow: true, deferComposer: true);
-        fakes.Slack
-            .SendMessageAsync(Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
-            .Returns(NoticeTs);
-        fakes.Slack
-            .UpdateMessageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<CancellationToken>())
-            .ThrowsAsync(new SlackUpdateFailedException());
-
-        var task = fakes.UseCase.ExecuteAsync(ChannelMention(), CancellationToken.None); // The update failed, and Slack said so
-        fakes.ComposerResult!.TrySetResult(AnswerText);
-
-        var response = await task;
-
-        await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == SlowAnswerNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), "thread-1", Arg.Any<CancellationToken>()); // The notice that was sent
-        await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == $"{AnswerText}\n{ThreadNoteText}" && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.Markdown), "thread-1", Arg.Any<CancellationToken>()); // The answer, exactly once (ANN-010)
-        Assert.False(response.ShouldReply, "the answer has already been sent, so a second send would be a duplicate (SLK-004)");
-        Assert.True(response.HandlerMustNotSend);
-    }
-
-    [Fact]
-    public async Task Execute_SlowAnswer_UpdateOutcomeUnknown_AnswerNotResent_Ann010()
-    {
-        var fakes = Fakes.Create(expiredWindow: true, deferComposer: true);
-        fakes.Slack
-            .SendMessageAsync(Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
-            .Returns(NoticeTs);
-        fakes.Slack
-            .UpdateMessageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<CancellationToken>())
-            .ThrowsAsync(new InvalidOperationException("The connection was dropped while updating the message."));
-
-        var task = fakes.UseCase.ExecuteAsync(ChannelMention(), CancellationToken.None); // It is unknown whether the update was applied
-        fakes.ComposerResult!.TrySetResult(AnswerText);
-
-        var response = await task;
-
-        await fakes.Slack.Received(1).SendMessageAsync(AppointedChannel, Arg.Is<SlackMessagePart>(p => p.Text == SlowAnswerNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), Arg.Any<string?>(), Arg.Any<CancellationToken>()); // Only the notice went out; resending could write the answer twice (ANN-010)
-        Assert.False(response.ShouldReply);
-        Assert.True(response.HandlerMustNotSend);
-        fakes.Logger.Received(1).Log(
-            LogLevel.Warning,
-            Arg.Any<EventId>(),
-            Arg.Any<object?>(),
-            Arg.Is<Exception?>(ex => ex is InvalidOperationException),
-            Arg.Any<Func<object?, Exception?, string>>());
     }
 
     [Theory]
@@ -300,7 +232,6 @@ public sealed class HandleSlackMessageTests
 
         await fakes.Slack.Received(1).UpdateMessageAsync(request.ChannelId, NoticeTs, Arg.Is<SlackMessagePart>(p => p.Text == CalendarUnavailableText + threadSuffix && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.Markdown), Arg.Any<CancellationToken>()); // The notice is replaced even on a failed answer
         Assert.False(response.ShouldReply, "the reply is already in Slack");
-        Assert.True(response.HandlerMustNotSend);
         ComposerWasNotCalled(fakes); // The calendar failure short-circuits the answer before the LLM is called
         fakes.Logger.Received(1).Log(
             LogLevel.Warning,
@@ -308,40 +239,6 @@ public sealed class HandleSlackMessageTests
             Arg.Any<object?>(),
             Arg.Is<Exception?>(ex => ex is InvalidOperationException),
             Arg.Any<Func<object?, Exception?, string>>());
-    }
-
-    [Fact]
-    public async Task Execute_SlowAnswer_PrivateMessage_NoticeNotInThreadAndTextWithoutNote_Slk009AndSlk010()
-    {
-        var fakes = Fakes.Create(expiredWindow: true, deferComposer: true);
-        fakes.Slack
-            .SendMessageAsync(Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
-            .Returns(NoticeTs);
-
-        var request = new HandleSlackMessageRequest(MessageId, "member-1", false, "D-private", true, false, "d-thread-1", MemberQuestion);
-        var task = fakes.UseCase.ExecuteAsync(request, CancellationToken.None); // A private message that carries a thread
-        fakes.ComposerResult!.TrySetResult(AnswerText);
-
-        var response = await task;
-
-        await fakes.Slack.Received(1).SendMessageAsync("D-private", Arg.Is<SlackMessagePart>(p => p.Text == SlowAnswerNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), Arg.Is<string?>(threadId => threadId == null), Arg.Any<CancellationToken>()); // In a DM the notice is never threaded, even if the question had a thread
-        await fakes.Slack.DidNotReceive().SendMessageAsync("D-private", Arg.Is<SlackMessagePart>(p => p.Text == SlowAnswerNoticeText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.PlainText), "d-thread-1", Arg.Any<CancellationToken>());
-        await fakes.Slack.Received(1).UpdateMessageAsync("D-private", NoticeTs, Arg.Is<SlackMessagePart>(p => p.Text == AnswerText && p.Segments.Count == 1 && p.Segments[0].Kind == SlackMessageSegmentKind.Markdown), Arg.Any<CancellationToken>()); // A private reply has no thread note (SLK-010)
-        Assert.False(response.ShouldReply);
-        Assert.True(response.HandlerMustNotSend);
-    }
-
-    [Fact]
-    public async Task Execute_FastAnswer_NoticeNotPostedOrUpdated_Slk009()
-    {
-        var fakes = Fakes.Create();
-
-        var response = await fakes.UseCase.ExecuteAsync(PrivateMessage(), CancellationToken.None);
-
-        Assert.True(response.ShouldReply);
-        Assert.Equal(AnswerText, response.Text);
-        await fakes.Slack.DidNotReceive().SendMessageAsync(Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
-        await fakes.Slack.DidNotReceive().UpdateMessageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<SlackMessagePart>(), Arg.Any<CancellationToken>()); // A quick answer never leaves a notice behind
     }
 
     private static void ComposerWasNotCalled(Fakes fakes)
@@ -392,7 +289,6 @@ public sealed class HandleSlackMessageTests
             ICalendarClient calendar,
             IConversationAnswerComposer composer,
             ILogger<HandleSlackMessageUseCase> logger,
-            TaskCompletionSource<string>? composerResult,
             TaskCompletionSource<IReadOnlyList<CalendarEvent>>? calendarResult,
             HandleSlackMessageUseCase useCase)
         {
@@ -401,7 +297,6 @@ public sealed class HandleSlackMessageTests
             Calendar = calendar;
             Composer = composer;
             Logger = logger;
-            ComposerResult = composerResult;
             CalendarResult = calendarResult;
             UseCase = useCase;
         }
@@ -419,12 +314,6 @@ public sealed class HandleSlackMessageTests
         public HandleSlackMessageUseCase UseCase { get; }
 
         /// <summary>
-        /// Completes the deferred LLM answer once the test has started
-        /// <see cref="HandleSlackMessageUseCase.ExecuteAsync"/> and it is awaiting it.
-        /// </summary>
-        public TaskCompletionSource<string>? ComposerResult { get; }
-
-        /// <summary>
         /// Completes the deferred calendar read once the test has started
         /// <see cref="HandleSlackMessageUseCase.ExecuteAsync"/> and it is awaiting it.
         /// </summary>
@@ -434,7 +323,6 @@ public sealed class HandleSlackMessageTests
             IReadOnlyList<CalendarEvent>? events = null,
             bool alreadyProcessed = false,
             bool expiredWindow = false,
-            bool deferComposer = false,
             bool deferCalendar = false)
         {
             var idempotency = Substitute.For<IMessageIdempotencyService>();
@@ -467,37 +355,27 @@ public sealed class HandleSlackMessageTests
                     .Returns(events ?? Array.Empty<CalendarEvent>());
             }
 
-            TaskCompletionSource<string>? composerResult = null;
             var composer = Substitute.For<IConversationAnswerComposer>();
-            if (deferComposer)
-            {
-                // Test-only: the LLM answer does not complete until the test completes it
-                composerResult = new TaskCompletionSource<string>();
-                composer
-                    .ComposeAsync(Arg.Any<ConversationFacts>(), Arg.Any<CancellationToken>())
-                    .Returns(composerResult.Task);
-            }
-            else
-            {
-                composer
-                    .ComposeAsync(Arg.Any<ConversationFacts>(), Arg.Any<CancellationToken>())
-                    .Returns(AnswerText);
-            }
+            composer
+                .ComposeAsync(Arg.Any<ConversationFacts>(), Arg.Any<CancellationToken>())
+                .Returns(AnswerText);
 
             var logger = Substitute.For<ILogger<HandleSlackMessageUseCase>>();
+            var senderLogger = Substitute.For<ILogger<SendSlackAnswer>>();
             TimeProvider timeProvider = expiredWindow ? new ExpiredWindowTimeProvider() : new FixedTimeProvider(FixedNow);
 
+            var sender = new SendSlackAnswer(slack, timeProvider, senderLogger);
             var useCase = new HandleSlackMessageUseCase(
                 idempotency,
                 slackConfig,
-                slack,
                 calendarConfig,
                 calendar,
                 composer,
                 timeProvider,
-                logger);
+                logger,
+                sender);
 
-            return new Fakes(idempotency, slack, calendar, composer, logger, composerResult, calendarResult, useCase);
+            return new Fakes(idempotency, slack, calendar, composer, logger, calendarResult, useCase);
         }
     }
 

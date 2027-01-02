@@ -73,7 +73,8 @@ public sealed class SlackClient : ISlackClient
             blocks.Add(segment.Kind switch
             {
                 SlackMessageSegmentKind.Markdown => new MarkdownBlock { Text = segment.Content },
-                SlackMessageSegmentKind.PlainText => new SectionBlock { Text = new PlainText(segment.Content) }
+                SlackMessageSegmentKind.PlainText => new SectionBlock { Text = new PlainText(segment.Content) },
+                var unknown => throw new ArgumentOutOfRangeException(nameof(part), unknown, "Unsupported message segment kind")
             });
         }
 

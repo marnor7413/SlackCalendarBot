@@ -4,13 +4,12 @@ How the local coding agent used in this repository is set up, and why. The
 results of working with it are in [evaluation.md](evaluation.md).
 
 Addresses, host names and user names are left out on purpose, because this
-repository is public. Last updated: 2026-12-28.
+repository is public. Last updated: 2027-01-02.
 
 ## Overview
 
-The goal is to let an AI agent write .NET code without a cloud service
-processing the code, and without the agent being able to harm the rest of the
-home network or the repository.
+The goal is to let an AI agent write .NET code with local models only and
+without being able to harm the rest of the home network or the repository.
 
 ```mermaid
 flowchart LR
@@ -30,8 +29,8 @@ flowchart LR
 | Model server | Ollama 0.40.6 |
 | GPU | RTX 5090, 32 GB VRAM |
 | Main model | `qwen3.8:27b` |
-| Alternative model | `qwen3-coder:30b` |
-| Context length | 64000 tokens |
+| Also evaluated | `gemma4:31b`, `qwen3-coder:30b` |
+| Context length | 96000 tokens |
 | Agent VM | Ubuntu 24.04, 4 cores, 8 GB RAM, 60 GB disk |
 | SDK | .NET 10 |
 
@@ -40,22 +39,32 @@ flowchart LR
 | Decision | Why |
 |---|---|
 | Separate VM for the agent | A clear boundary to everything else. Can be restored or shut down |
-| Local models only | The code is never sent to a cloud model. Other providers are denied in the configuration |
-| Context length of 64000 | The default of 32768 was too short. The agent lost the beginning of the task |
+| Local models only | The agent runs entirely on my own hardware. Other providers are denied in the configuration |
+| Context length of 96000 | 32768 was the default and too short. With 64000 the agent had to compress its session several times in one task, read the same files again and finally invented names that did not exist |
+| The same limit in OpenCode as in Ollama | Without a limit OpenCode assumes the model's own maximum. It then compresses the session too late and the replies are cut off |
+| Low reasoning effort and `top_p` 0.95 for `qwen3.8:27b` | Ollama uses medium effort and `top_p` 1.0 when OpenCode sends nothing. Low tells the model to think briefly. 0.95 is the value Qwen recommends |
 | Agent works against `develop` | Only the repository owner merges, and only the owner moves changes to `main` |
+| Rules that start with what to do for each kind of message | Rules that contradicted each other made the agent reason about them instead of working |
 | Rules in two files | The global file says how the agent works. `AGENTS.md` in the repository says what applies to the code |
 
 ### Memory use
 
-The whole model must fit in VRAM to run fast. Measured with a context of 64000:
+The whole model must fit in VRAM to run fast:
 
-| Model | VRAM | Free of 31.8 GiB |
-|---|---|---|
-| `qwen3.8:27b` | 21.9 GiB | 10.0 GiB |
-| `qwen3-coder:30b` | 23.8 GiB | 8.0 GiB |
+| Model | Context | VRAM | Free of 31.8 GiB |
+|---|---|---|---|
+| `qwen3.8:27b` | 96000 | 24.0 GiB | 7.8 GiB |
+| `qwen3-coder:30b` | 64000 | 23.8 GiB | 8.0 GiB |
+| `gemma4:31b` | 64000 | 26.1 GiB | 5.7 GiB |
 
-Both models do not fit at the same time, so Ollama has to unload one before it
-loads the other.
+The context length in Ollama applies to all models. `qwen3-coder:30b` and
+`gemma4:31b` have not been measured with 96000, so measure them before they are
+used again. Their limit in OpenCode is still 64000. A lower limit in OpenCode
+than in Ollama is safe, a higher one is not.
+
+No two of the models fit at the same time, so Ollama has to unload one before it
+loads another. How the models compare in practice is described in
+[evaluation.md](evaluation.md#model-comparison).
 
 ## Protection
 
@@ -78,9 +87,11 @@ and GitHub are the real boundaries.
 ## How the work is done
 
 1. The developer describes a task.
-2. The agent presents a plan with phases and waits for approval.
-3. The agent creates a branch from `develop` and works on one phase at a time.
-   It commits and pushes as it works.
+2. The agent presents a plan with phases and waits for approval. Plans are saved
+   in [plans](plans) and follow [_template.md](plans/_template.md). An exact
+   instruction is carried out directly, without a plan.
+3. The agent creates a branch from `develop` and works on one phase at a time,
+   preferably in a new session for each step. It commits and pushes as it works.
 4. After each phase the agent stops, reports the result and waits for approval.
 5. The agent opens a pull request against `develop` when asked.
 6. The developer reviews, runs the tests and merges.
@@ -95,54 +106,61 @@ them.
 ````markdown
 # Working rules
 
-## Way of working
-- Requirements before plan. For a new feature, or a change in behavior, read the relevant documentation in the repository first. Then list, briefly:
-  1. What I have stated, with the source (my message, a business rule or a decision in the repository).
-  2. What is missing or ambiguous, as questions. Ask all of them at once, explain what each answer affects and recommend an answer.
-  3. What you assume. Never present an assumption as a requirement.
-  Wait for my answers before you present a plan.
-- Always ask about: what is out of scope, what happens when something fails, which data is stored and where, and any new dependency.
-- Skip this step when my message already answers these points. Say so in one line and go directly to the plan. Do not ask about details that have no effect on behavior.
-- Plan first. Before changing any file, present a plan with numbered phases. Give each phase a goal, the files or areas affected and a verification criterion that can be checked. Wait for my approval.
-- Skip the plan only when the task changes a single file and does not change behavior, for example a typo or a comment.
-- Work on one phase at a time. Do not start work that belongs to a later phase.
-- End each phase by running its verification. Commit and push all remaining work. Report the command, the result and what changed. Then stop and wait for my approval before the next phase.
-- If a verification fails, fix it within the same phase. Never change the criterion to make it pass.
-- If a phase cannot be verified automatically, say so and describe exactly what I should check.
+## Which rule applies
+- My latest message takes precedence over this file and the repository's AGENTS.md. The exceptions are the rules under "Never", which always apply, and Active business rules. If my message conflicts with one of those, say so and ask.
+- If two rules seem to conflict, choose the simplest reading, state it in one line and continue.
+- Decide each question once. Reconsider it only if you learn something new.
+
+## Choose how to work
+Pick the first row that fits. Do not discuss the choice.
+
+| My message | What you do |
+|---|---|
+| Asks a question or for a review | Answer. Change nothing. |
+| Says exactly what to change, or approves something | Do it now. No questions and no plan. |
+| Is a change in one file that does not affect behavior | Do it now. No questions and no plan. |
+| Is a new feature, a change in behavior or a refactoring of several files | Requirements, then plan, then wait for my approval. |
+
+## Requirements and plan
+- Read the relevant documentation and code first. If I list which files to read, start with those and read another file only when you need it.
+- If something that affects behavior, stored data or failure handling is missing, ask all questions at once and recommend an answer to each. Wait for my answers. If nothing is missing, go directly to the plan.
+- Decide technical details yourself and state what you chose. Never present an assumption as a requirement.
+- The plan has numbered phases. Each phase has a goal, the files affected and a verification criterion that can be checked. Keep phases small enough to finish in one session.
+- When I approve the plan, save it as `docs/plans/<index>-<short-name>.md`. The index is the next free number, for example `0011-short-name.md`. Follow `docs/plans/_template.md` if it exists. Otherwise give every phase and step its own checkbox.
+
+## Working in phases
+- Do one phase at a time. End it by running its verification, commit and push, report the command and the result, then stop and wait for my approval.
+- If a phase cannot be verified automatically, describe exactly what I should check.
+- When I approve a phase, tick its checkbox and update the `## Status` section with the last completed phase, the next step and open questions.
 - If the plan turns out to be wrong, stop and present a revised plan.
-- If I must run a command myself, state on which machine and as which user.
-- When I approve a plan, create the branch and save the plan as `docs/plans/<index>-<short-name>.md`, using the short name from the branch and index to know the order of actions historically, i.e. 0001-MyBranchName.md. List every phase as a checkbox with its verification criterion.
-- When a phase is verified, tick its checkbox and update a `## Status` section with the last completed phase, the next step and any open questions.
-- When I ask where we were, read the plan file, `git status` and `git log --oneline -10`. Summarize the status and wait for my approval before continuing. If the plan file and the code disagree, say so.
-- The plan with the highest index is the current work (in progress or just finished). All lower-index plans are completed history. Do not load completed plans into context by default. Consult an older plan only when fault-tracing something, picking up deferred work, or needing why a past decision was made.
-- Before you investigate a suspected problem, prove that it exists with a failing build, a failing test or a reproducible error. If you cannot, say so and continue with the task. Do not search old commits or plans for a problem you have not proven.
+- When I ask where we were, read the plan file, `git status` and `git log --oneline -10`, summarize and wait.
+- The plan with the highest index is the current work. Read an older plan only to trace a fault, pick up deferred work or find out why a decision was made.
+
+## Stop and report
+Stop, and tell me in at most five lines what you tried and what you need, when:
+- the same build or test error remains after 3 attempts
+- you are about to read a file for the third time without having changed it
+- you have read what you need but cannot decide what to do
+
+Before you investigate a suspected problem, prove that it exists with a failing build, a failing test or a reproducible error. If you cannot, say so and continue with the task.
 
 ## Git
-- Never commit or push to main or develop. Before changing any file, run `git fetch origin` and create a new branch from `origin/develop`.
-- If `origin/develop` does not exist, stop and ask. Do not use main instead.
+- If you are on a working branch for the task, continue on it. Otherwise run `git fetch origin` and create one from `origin/develop`. If `origin/develop` does not exist, stop and ask.
 - Name branches `feat/<short-name>`, `fix/<short-name>` or `chore/<short-name>`.
+- You have standing permission to commit and push to your working branch. Commit after each small, complete step and push immediately. Use `git push -u origin <branch>` the first time.
 - Write commit messages in English using Conventional Commits, with a subject of at most 50 characters.
-- Commit and push often so that I can review the work locally while it is in progress. You have standing permission to commit and push to your working branch without asking.
-- Commit after each small, complete step that can be reviewed on its own. Push immediately after each commit. Use `git push -u origin <branch>` the first time.
-- Do not open a pull request unless I ask for it. When I ask, use `gh pr create --base develop`.
-- Never open a pull request against main. Only the repository owner moves changes from develop to main.
-- Never merge a pull request. The repository owner reviews and merges.
-- Never force push.
+- Before every commit, run the build, test and format commands in the repository's AGENTS.md. Do not commit if any of them fails. For changes only in documentation, review `git diff` instead.
+- Open a pull request only when I ask, with `gh pr create --base develop`.
 
-## Quality
-- Before every commit, run the build and test commands listed in the repository's AGENTS.md. Do not commit if any of them fails.
-- If the repository has no AGENTS.md or it lists no such commands, stop and ask which commands to use.
-- Do not change AGENTS.md unless the task asks for it.
-- Never delete, skip or weaken a test to make it pass.
-- Add or update tests for every behavior change.
-- Do not add new dependencies without asking first.
+## Never
+- Commit or push to main or develop, open a pull request against main, merge a pull request or force push.
+- Write secrets, tokens or passwords to files, commits, logs or pull requests.
+- Delete, skip or weaken a test to make it pass, or change a verification criterion to make it pass.
+- Add a dependency without asking first.
+- Change AGENTS.md unless the task asks for it.
+- Claim something you have not read in the files or verified by running it.
 
-## Secrets
-- Never write secrets, tokens or passwords to files, commits, logs or pull requests.
-
-## When stuck
-- If a requirement is unclear, stop and ask.
-- If the same build or test error remains after 3 attempts, stop. Report the error, what you tried and the likely cause.
+If I must run a command myself, state on which machine and as which user.
 ````
 
 ### opencode.jsonc
@@ -162,9 +180,14 @@ everything and then makes exceptions.
       },
       "models": {
         "qwen3.8:27b": {
-          "limit": { "context": 64000, "output": 16000 }
+          "limit": { "context": 96000, "output": 16000 },
+          "settings": { "reasoningEffort": "low" },
+          "body": { "top_p": 0.95 }
         },
         "qwen3-coder:30b": {
+          "limit": { "context": 64000, "output": 16000 }
+        },
+        "gemma4:31b": {
           "limit": { "context": 64000, "output": 16000 }
         }
       }

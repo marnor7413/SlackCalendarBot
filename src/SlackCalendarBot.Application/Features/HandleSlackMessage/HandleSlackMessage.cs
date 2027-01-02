@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Logging;
 using SlackCalendarBot.Application.Abstractions;
 using SlackCalendarBot.Application.Features.ComposeConversationAnswer;
-using SlackCalendarBot.Application.Messages;
 using SlackCalendarBot.Domain.Events;
 
 namespace SlackCalendarBot.Application.Features.HandleSlackMessage;
@@ -11,24 +10,19 @@ namespace SlackCalendarBot.Application.Features.HandleSlackMessage;
 /// made by the code (SLK-001…SLK-005); the answer text is the composer's, sent unchanged (LLM-001,
 /// LLM-009); every date and the events themselves come from the calendar, never from the LLM (LLM-007);
 /// and every reply the code itself writes is Swedish (LLM-011). An answer that is not ready within
-/// three seconds gets a short notice first, which is replaced by the answer (SLK-009).
+/// three seconds gets a short notice first, which is replaced by the answer (SLK-009). The gates and
+/// the composition stay here; once the answer task is created, sending it is <see cref="SendSlackAnswer"/>.
 /// </summary>
 public sealed class HandleSlackMessageUseCase
 {
     private readonly IMessageIdempotencyService _idempotencyService;
     private readonly ISlackConfiguration _slackConfig;
-    private readonly ISlackClient _slackClient;
     private readonly ICalendarConfiguration _calendarConfig;
     private readonly ICalendarClient _calendarClient;
     private readonly IConversationAnswerComposer _answerComposer;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<HandleSlackMessageUseCase> _logger;
-
-    /// <summary>
-    /// The short note that ends every answer in a channel, telling the member how to ask more
-    /// (SLK-010).
-    /// </summary>
-    private const string ThreadNoteText = "Vill du skriva mer? Börja med @kalenderbert eller skriv till mig privat.";
+    private readonly SendSlackAnswer _sender;
 
     /// <summary>
     /// The short, plain reply when the calendar cannot be read: asks the member to try again in a
@@ -36,36 +30,24 @@ public sealed class HandleSlackMessageUseCase
     /// </summary>
     private const string CalendarUnavailableText = "Jag är ledsen, jag kan inte läsa kalendern just nu. Försök gärna igen om en liten stund.";
 
-    /// <summary>
-    /// The notice posted when the answer is not ready within the window (SLK-009). It is written by
-    /// the code and is therefore Swedish (LLM-011): the LLM has not answered yet, so the member's
-    /// language cannot be applied to it.
-    /// </summary>
-    private const string SlowAnswerNoticeText = "Ett ögonblick, jag kollar...";
-
-    /// <summary>
-    /// The time after which the answer is considered slow and the notice is posted (SLK-009).
-    /// </summary>
-    private static readonly TimeSpan SlowAnswerWindow = TimeSpan.FromSeconds(3);
-
     public HandleSlackMessageUseCase(
         IMessageIdempotencyService idempotencyService,
         ISlackConfiguration slackConfig,
-        ISlackClient slackClient,
         ICalendarConfiguration calendarConfig,
         ICalendarClient calendarClient,
         IConversationAnswerComposer answerComposer,
         TimeProvider timeProvider,
-        ILogger<HandleSlackMessageUseCase> logger)
+        ILogger<HandleSlackMessageUseCase> logger,
+        SendSlackAnswer sender)
     {
         _idempotencyService = idempotencyService;
         _slackConfig = slackConfig;
-        _slackClient = slackClient;
         _calendarConfig = calendarConfig;
         _calendarClient = calendarClient;
         _answerComposer = answerComposer;
         _timeProvider = timeProvider;
         _logger = logger;
+        _sender = sender;
     }
 
     /// <summary>
@@ -112,130 +94,18 @@ public sealed class HandleSlackMessageUseCase
         // SLK-004: We have decided to reply, so mark the message as processed
         _idempotencyService.MarkAsProcessed(request.MessageId);
 
-        string answer;
         if (string.IsNullOrWhiteSpace(request.Text))
         {
             // SLK-008: A blank message gets the fixed not-understood reply; the code sends the Swedish
             // text (LLM-011) and the LLM is not involved at all
-            answer = NotUnderstoodReply.Swedish;
-        }
-        else
-        {
-            // SLK-009: An answer is not expected to take more than a few seconds. If it is not
-            // ready when the window is over, post a short notice first and replace it with the
-            // answer once it arrives.
-            var answerTask = ComposeAnswerAsync(request, cancellationToken);
-
-            if (await AnswerNotReadyAfterWindowAsync(answerTask))
-            {
-                return await ReplaceNoticeWithAnswerAsync(request, answerTask, cancellationToken);
-            }
-
-            answer = await answerTask;
+            return await _sender.SendAnswerAsync(request, Task.FromResult(NotUnderstoodReply.Swedish), cancellationToken);
         }
 
-        _logger.LogInformation("Replying to message {MessageId} in {Channel}", request.MessageId, request.ChannelId);
-
-        // SLK-003: An answer in a channel is posted in a thread (the handler replies in the thread).
-        // SLK-010: Only channel answers end with the note on how to continue.
-        return BuildAnswerResponse(request.IsPrivateMessage, answer);
-    }
-
-    /// <summary>
-    /// True when the window for a quick answer has passed before the answer was ready (SLK-009).
-    /// </summary>
-    private async Task<bool> AnswerNotReadyAfterWindowAsync(Task<string> answerTask)
-    {
-        if (answerTask.IsCompletedSuccessfully)
-        {
-            return false;
-        }
-
-        var window = ExpiredWindowAsync();
-        var firstFinished = await Task.WhenAny(answerTask, window);
-        return firstFinished != answerTask;
-    }
-
-    /// <summary>
-    /// Completes when the slow-answer window has elapsed on the injected clock (SLK-009).
-    /// </summary>
-    private Task ExpiredWindowAsync()
-    {
-        var expired = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _timeProvider.CreateTimer(_ => expired.TrySetResult(), null, SlowAnswerWindow, TimeSpan.Zero);
-        return expired.Task;
-    }
-
-    /// <summary>
-    /// SLK-009: Posts the short notice in place of the still-missing answer, then replaces the
-    /// notice with the answer once it arrives, so the notice never stays the last word. A reply
-    /// that is already in Slack is never sent again by the caller (SLK-004).
-    /// </summary>
-    private async Task<HandleSlackMessageResponse> ReplaceNoticeWithAnswerAsync(
-        HandleSlackMessageRequest request,
-        Task<string> answerTask,
-        CancellationToken cancellationToken)
-    {
-        // In a channel the notice stays in the thread of the question (SLK-003); in a DM it is
-        // never posted in a thread, even if the message carried a thread (SLK-009).
-        string? noticeThreadId = request.IsPrivateMessage ? null : request.ThreadId;
-
-        string noticeTs;
-        try
-        {
-            _logger.LogInformation("The answer to message {MessageId} is taking longer than expected; posting the notice", request.MessageId);
-            // A notice is written by the code, so it stays plain text (LLM-011)
-            noticeTs = await _slackClient.SendMessageAsync(request.ChannelId, ToPart(SlowAnswerNoticeText, SlackMessageSegmentKind.PlainText), noticeThreadId, cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            // The notice could not be sent. The member still has to get the answer: wait for it
-            // and let the caller send it as a normal message (SLK-009); the failure is logged
-            // (LOG-001), never retried here
-            _logger.LogWarning(
-                ex,
-                "Could not post the slow-answer notice for message {MessageId}; the answer will be sent as a new message",
-                request.MessageId);
-            var answerText = await answerTask;
-            return BuildAnswerResponse(request.IsPrivateMessage, answerText);
-        }
-
-        // SLK-009: wait for the answer, whatever it takes; the notice is its placeholder
-        var answer = await answerTask;
-
-        // The replacement text is exactly what the member would have received in the fast path,
-        // so the notice is never left standing as an incomplete reply (SLK-009); the answer is
-        // the composer's text and renders as Markdown (LLM-014)
-        var finalPart = ToPart(BuildAnswerText(request.IsPrivateMessage, answer), SlackMessageSegmentKind.Markdown);
-
-        try
-        {
-            await _slackClient.UpdateMessageAsync(request.ChannelId, noticeTs, finalPart, cancellationToken);
-            _logger.LogInformation("Replaced the slow-answer notice with the answer for message {MessageId}", request.MessageId);
-        }
-        catch (SlackUpdateFailedException ex)
-        {
-            // ANN-010: Slack answered that the update definitely did not happen, so the answer is
-            // safe to send once, as a new message in the same place it would normally go
-            _logger.LogWarning(
-                ex,
-                "Replacing the slow-answer notice failed for message {MessageId}; sending the answer as a new message",
-                request.MessageId);
-            await _slackClient.SendMessageAsync(request.ChannelId, finalPart, noticeThreadId, cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            // ANN-010: it is unknown whether the update was applied; resending could write the
-            // answer twice, so it must not be resent
-            _logger.LogWarning(
-                ex,
-                "Replacing the slow-answer notice has an unknown outcome for message {MessageId}; not re-sending the answer",
-                request.MessageId);
-        }
-
-        // The answer is already in Slack (or, in the last case, the notice is its stand-in), so
-        // the caller must not send it again (SLK-004)
-        return new HandleSlackMessageResponse(false, HandlerMustNotSend: true);
+        // SLK-009: An answer is not expected to take more than a few seconds. If it is not
+        // ready when the window is over, post a short notice first and replace it with the
+        // answer once it arrives.
+        var answerTask = ComposeAnswerAsync(request, cancellationToken);
+        return await _sender.SendAnswerAsync(request, answerTask, cancellationToken);
     }
 
     private async Task<string> ComposeAnswerAsync(HandleSlackMessageRequest request, CancellationToken cancellationToken)
@@ -270,32 +140,6 @@ public sealed class HandleSlackMessageUseCase
         var todayInCalendarZone = TodayInCalendarZone(nowUtc);
         var facts = ConversationFacts.Create(request.Text, todayInCalendarZone, events);
         return await _answerComposer.ComposeAsync(facts, cancellationToken);
-    }
-
-    /// <summary>
-    /// SLK-010: only a channel answer ends with the note on how to continue; a private answer is
-    /// the plain answer text.
-    /// </summary>
-    private static string BuildAnswerText(bool isPrivateMessage, string answer)
-        => isPrivateMessage ? answer : $"{answer}\n{ThreadNoteText}";
-
-    /// <summary>
-    /// Wraps one composed text as a single-segment part: the text is the display content and
-    /// the message's text alike (SLK-012).
-    /// </summary>
-    private static SlackMessagePart ToPart(string text, SlackMessageSegmentKind kind)
-        => new()
-        {
-            Text = text,
-            Segments = [new SlackMessageSegment { Kind = kind, Content = text }]
-        };
-
-    private static HandleSlackMessageResponse BuildAnswerResponse(bool isPrivateMessage, string answer)
-    {
-        var text = BuildAnswerText(isPrivateMessage, answer);
-        return isPrivateMessage
-            ? new HandleSlackMessageResponse(true, text, false)
-            : new HandleSlackMessageResponse(true, text, true);
     }
 
     private DateOnly TodayInCalendarZone(DateTimeOffset nowUtc)
