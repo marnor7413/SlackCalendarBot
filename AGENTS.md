@@ -103,7 +103,7 @@ Follow the global AGENTS.md for requirements, plans, phases, branches and commit
 
 1. Read the code you will change and the tests that cover it. Read callers only when a signature or behavior changes.
 2. Make the smallest change that fully solves the task. Suggest unrelated refactoring separately.
-3. For bug fixes, first write a test that fails because of the bug. Then fix the cause, not the symptom.
+3. For bug fixes and behavior changes, first write a test that fails for the right reason, and show the failure in your report. Then make the change. Fix the cause of a bug, not the symptom. Refactorings keep the existing tests green instead.
 4. Follow established patterns in the repository. If they conflict with the rules below, follow the pattern and point out the deviation. The security rules always apply.
 
 ## Git
