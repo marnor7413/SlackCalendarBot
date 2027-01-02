@@ -75,7 +75,7 @@ public sealed class SlackMessageHandler : IEventHandler<MessageEvent>
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "SlackMessageHandler: Error handling message");
+            _logger.LogError(ex, "SlackMessageHandler: Error handling message {MessageId}", $"{messageEvent.Channel}-{messageEvent.Ts}");
         }
     }
 }

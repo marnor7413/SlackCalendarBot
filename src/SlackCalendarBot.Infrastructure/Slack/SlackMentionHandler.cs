@@ -65,7 +65,7 @@ public sealed class SlackMentionHandler : IEventHandler<AppMention>
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "SlackMentionHandler: Error handling app_mention");
+            _logger.LogError(ex, "SlackMentionHandler: Error handling app_mention {MessageId}", $"{appMention.Channel}-{appMention.Ts}");
         }
     }
 }
