@@ -170,7 +170,74 @@ public sealed class SendAnnouncementsTests
         await fakes.SentReminders.Received(1).MarkAsSentAsync(EventId, "2026-12-30", ReminderType.RegistrationDeadline, Arg.Any<CancellationToken>());
     }
 
-    // A reminder is calendar data, so the use case sends it as a single plain-text segment (SLK-013).
+    [Fact]
+    public async Task ExecuteAsync_DueReminderWithMentionAndAmpersand_StripsMentionAndEscapesAmpersandInText_Slk013()
+    {
+        // A reminder is calendar data: the mention must not survive to Slack (SLK-013), and the
+        // message's text escapes & exactly once (SLK-012).
+        var fakes = Fakes.Create([DueEvent()]);
+        fakes.Composer
+            .ComposeAsync(Arg.Any<ReminderFacts>(), Arg.Any<CancellationToken>())
+            .Returns("Fika & <!channel>");
+        var sent = new List<SlackMessagePart>();
+        fakes.Slack
+            .SendMessageAsync(Arg.Any<string>(), Arg.Do<SlackMessagePart>(part => sent.Add(part)), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns("ts-1");
+
+        await fakes.UseCase.ExecuteAsync(CalendarId, 5, Timezone, CancellationToken.None);
+
+        var part = Assert.Single(sent);
+        Assert.Equal(SlackMessageSegmentKind.PlainText, part.Segments[0].Kind); // still plain (SLK-013)
+        Assert.Equal("Fika & ", part.Segments[0].Content); // the token is removed, its separator stays (SLK-013)
+        Assert.Equal("Fika &amp; ", part.Text); // & escaped exactly once (SLK-012)
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_DueReminderJustOverSectionLimit_SendsSeveralPlainSegmentsKeepingWholeText_Slk012()
+    {
+        // The member always gets the complete reminder (SLK-012); over the section limit it
+        // continues in the next section of the same message, still plain (SLK-013).
+        var reminder = new string('b', SlackMessageFormatter.MaxSectionCharacters + 1);
+        var fakes = Fakes.Create([DueEvent()]);
+        fakes.Composer
+            .ComposeAsync(Arg.Any<ReminderFacts>(), Arg.Any<CancellationToken>())
+            .Returns(reminder);
+        var sent = new List<SlackMessagePart>();
+        fakes.Slack
+            .SendMessageAsync(Arg.Any<string>(), Arg.Do<SlackMessagePart>(part => sent.Add(part)), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns("ts-1");
+
+        await fakes.UseCase.ExecuteAsync(CalendarId, 5, Timezone, CancellationToken.None);
+
+        var part = Assert.Single(sent);
+        Assert.Equal(2, part.Segments.Count);
+        Assert.All(part.Segments, segment => Assert.Equal(SlackMessageSegmentKind.PlainText, segment.Kind));
+        Assert.Equal(reminder, string.Concat(part.Segments.Select(segment => segment.Content))); // nothing is left out (SLK-012)
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_DueReminderWithManyAmpersands_KeepsMessageTextWithinLimit_Slk012()
+    {
+        // & becomes &amp; before the 4,000-character limit is applied (SLK-012): 1,000
+        // ampersands are 5,000 characters escaped and must be trimmed with "...".
+        var fakes = Fakes.Create([DueEvent()]);
+        fakes.Composer
+            .ComposeAsync(Arg.Any<ReminderFacts>(), Arg.Any<CancellationToken>())
+            .Returns(new string('&', 1_000));
+        var sent = new List<SlackMessagePart>();
+        fakes.Slack
+            .SendMessageAsync(Arg.Any<string>(), Arg.Do<SlackMessagePart>(part => sent.Add(part)), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns("ts-1");
+
+        await fakes.UseCase.ExecuteAsync(CalendarId, 5, Timezone, CancellationToken.None);
+
+        var part = Assert.Single(sent);
+        Assert.True(part.Text.Length <= SlackMessageFormatter.MaxMessageTextCharacters);
+        Assert.EndsWith("amp;...", part.Text); // trimmed on a complete escape, never a dangling &… (SLK-012)
+    }
+
+    // A reminder is calendar data, so it is sent as plain-text segment(s) (SLK-013); the tests
+    // that use this helper send short reminders, so the part has exactly one segment.
     private static System.Linq.Expressions.Expression<System.Predicate<SlackMessagePart>> IsPlainTextPart(string text)
         => part =>
             part.Text == text &&

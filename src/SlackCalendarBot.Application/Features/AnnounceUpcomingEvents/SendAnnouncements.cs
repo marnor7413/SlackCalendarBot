@@ -95,12 +95,8 @@ public sealed class SendAnnouncements
         var text = await _composer.ComposeAsync(ReminderFacts.Create(@event, reminder.Type), cancellationToken);
 
         // A reminder is calendar data: it stays plain text, so it can create no links or
-        // mentions (SLK-013)
-        var part = new SlackMessagePart
-        {
-            Text = text,
-            Segments = [new SlackMessageSegment { Kind = SlackMessageSegmentKind.PlainText, Content = text }]
-        };
+        // mentions (SLK-013); it is never shortened (SLK-012)
+        var part = SlackMessageFormatter.BuildReminder(text);
 
         try
         {
