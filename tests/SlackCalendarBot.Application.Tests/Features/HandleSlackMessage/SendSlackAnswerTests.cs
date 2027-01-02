@@ -25,7 +25,7 @@ public sealed class SendSlackAnswerTests
     private static readonly DateTimeOffset FixedNow = new(2026, 12, 28, 14, 30, 45, TimeSpan.Zero);
 
     [Fact]
-    public async Task Execute_PrivateMessage_AnswerOverSlackLimit_SendsExactlyTwoParts_Slk012()
+    public async Task SendAnswer_PrivateMessage_AnswerOverSlackLimit_SendsExactlyTwoParts_Slk012()
     {
         string longAnswer = new('a', SlackMessageFormatter.MaxMarkdownCharacters + 1); // 12,001 characters: one over the per-message limit
         var fakes = Fakes.Create();
@@ -42,7 +42,7 @@ public sealed class SendSlackAnswerTests
     }
 
     [Fact]
-    public async Task Execute_SlowAnswer_NoticeReplacedInThread_AnswerNotSentTwice_Slk003AndSlk004AndSlk009()
+    public async Task SendAnswer_SlowAnswer_NoticeReplacedInThread_AnswerNotSentTwice_Slk003AndSlk004AndSlk009()
     {
         var fakes = Fakes.Create(expiredWindow: true);
         fakes.Slack
@@ -62,7 +62,7 @@ public sealed class SendSlackAnswerTests
     }
 
     [Fact]
-    public async Task Execute_SlowAnswer_NoticeCannotBeSent_AnswerSentNormally_Slk009()
+    public async Task SendAnswer_SlowAnswer_NoticeCannotBeSent_AnswerSentNormally_Slk009()
     {
         var fakes = Fakes.Create(expiredWindow: true);
         fakes.Slack
@@ -82,7 +82,7 @@ public sealed class SendSlackAnswerTests
     }
 
     [Fact]
-    public async Task Execute_SlowAnswer_PrivateMessage_NoticeCannotBeSent_AnswerSentWithoutThreadOrNote_Slk003AndSlk009()
+    public async Task SendAnswer_SlowAnswer_PrivateMessage_NoticeCannotBeSent_AnswerSentWithoutThreadOrNote_Slk003AndSlk009()
     {
         var fakes = Fakes.Create(expiredWindow: true);
         fakes.Slack
@@ -102,7 +102,7 @@ public sealed class SendSlackAnswerTests
     }
 
     [Fact]
-    public async Task Execute_SlowAnswer_UpdateFailsDefinitely_AnswerSentOnce_Slk004AndAnn010()
+    public async Task SendAnswer_SlowAnswer_UpdateFailsDefinitely_AnswerSentOnce_Slk004AndAnn010()
     {
         var fakes = Fakes.Create(expiredWindow: true);
         fakes.Slack
@@ -125,7 +125,7 @@ public sealed class SendSlackAnswerTests
     }
 
     [Fact]
-    public async Task Execute_SlowAnswer_UpdateOutcomeUnknown_AnswerNotResent_Ann010()
+    public async Task SendAnswer_SlowAnswer_UpdateOutcomeUnknown_AnswerNotResent_Ann010()
     {
         var fakes = Fakes.Create(expiredWindow: true);
         fakes.Slack
@@ -153,7 +153,7 @@ public sealed class SendSlackAnswerTests
     }
 
     [Fact]
-    public async Task Execute_SlowAnswer_UpdateFailsDefinitely_AndFallbackSendFails_FailureNoticeSentOnce_Slk014()
+    public async Task SendAnswer_SlowAnswer_UpdateFailsDefinitely_AndFallbackSendFails_FailureNoticeSentOnce_Slk014()
     {
         var fakes = Fakes.Create(expiredWindow: true);
         fakes.Slack
@@ -184,7 +184,7 @@ public sealed class SendSlackAnswerTests
     }
 
     [Fact]
-    public async Task Execute_SlowAnswer_UpdateOutcomeUnknown_FailureNoticeSentOnceNoResend_Slk014AndAnn010()
+    public async Task SendAnswer_SlowAnswer_UpdateOutcomeUnknown_FailureNoticeSentOnceNoResend_Slk014AndAnn010()
     {
         var fakes = Fakes.Create(expiredWindow: true);
         fakes.Slack
@@ -213,7 +213,7 @@ public sealed class SendSlackAnswerTests
     }
 
     [Fact]
-    public async Task Execute_SlowAnswer_ChannelAnswerExceedsLimit_FirstPartReplacesNotice_SecondSentInThreadWithNote_Slk009AndSlk010AndSlk012()
+    public async Task SendAnswer_SlowAnswer_ChannelAnswerExceedsLimit_FirstPartReplacesNotice_SecondSentInThreadWithNote_Slk009AndSlk010AndSlk012()
     {
         string longAnswer = new('a', SlackMessageFormatter.MaxMarkdownCharacters + 1); // 12,001 characters: one over the per-message limit
         var fakes = Fakes.Create(expiredWindow: true);
@@ -233,7 +233,7 @@ public sealed class SendSlackAnswerTests
     }
 
     [Fact]
-    public async Task Execute_SlowAnswer_PrivateAnswerExceedsLimit_PartsNeverThreadedAndWithoutNote_Slk009AndSlk010AndSlk012()
+    public async Task SendAnswer_SlowAnswer_PrivateAnswerExceedsLimit_PartsNeverThreadedAndWithoutNote_Slk009AndSlk010AndSlk012()
     {
         string longAnswer = new('a', SlackMessageFormatter.MaxMarkdownCharacters + 1); // 12,001 characters: one over the per-message limit
         var fakes = Fakes.Create(expiredWindow: true);
@@ -256,7 +256,7 @@ public sealed class SendSlackAnswerTests
     }
 
     [Fact]
-    public async Task Execute_SlowAnswer_UpdateFailsDefinitely_LongAnswerSentOnceInOrder_Slk009AndSlk012AndAnn010()
+    public async Task SendAnswer_SlowAnswer_UpdateFailsDefinitely_LongAnswerSentOnceInOrder_Slk009AndSlk012AndAnn010()
     {
         string longAnswer = new('a', SlackMessageFormatter.MaxMarkdownCharacters + 1); // 12,001 characters: spans two parts
         var fakes = Fakes.Create(expiredWindow: true);
@@ -287,7 +287,7 @@ public sealed class SendSlackAnswerTests
     }
 
     [Fact]
-    public async Task Execute_SlowAnswer_UpdateOutcomeUnknown_LongAnswerNotResent_Ann010()
+    public async Task SendAnswer_SlowAnswer_UpdateOutcomeUnknown_LongAnswerNotResent_Ann010()
     {
         string longAnswer = new('a', SlackMessageFormatter.MaxMarkdownCharacters + 1); // 12,001 characters: spans two parts
         var fakes = Fakes.Create(expiredWindow: true);
@@ -317,7 +317,7 @@ public sealed class SendSlackAnswerTests
     }
 
     [Fact]
-    public async Task Execute_SlowAnswer_SecondPartSendFails_FirstPartKeptNoResendOneWarning_Slk004AndSlk014()
+    public async Task SendAnswer_SlowAnswer_SecondPartSendFails_FirstPartKeptNoResendOneWarning_Slk004AndSlk014()
     {
         string longAnswer = new('a', SlackMessageFormatter.MaxMarkdownCharacters + 1); // 12,001 characters: two parts
         var fakes = Fakes.Create(expiredWindow: true);
@@ -348,7 +348,7 @@ public sealed class SendSlackAnswerTests
     }
 
     [Fact]
-    public async Task Execute_SlowAnswer_UpdateFailsDefinitely_SecondPartSendFails_OneWarningPerFailure_Slk004AndSlk014()
+    public async Task SendAnswer_SlowAnswer_UpdateFailsDefinitely_SecondPartSendFails_OneWarningPerFailure_Slk004AndSlk014()
     {
         string longAnswer = new('a', SlackMessageFormatter.MaxMarkdownCharacters + 1); // 12,001 characters: two parts
         var fakes = Fakes.Create(expiredWindow: true);
@@ -388,7 +388,7 @@ public sealed class SendSlackAnswerTests
     }
 
     [Fact]
-    public async Task Execute_SlowAnswer_PrivateMessage_NoticeNotInThreadAndTextWithoutNote_Slk009AndSlk010()
+    public async Task SendAnswer_SlowAnswer_PrivateMessage_NoticeNotInThreadAndTextWithoutNote_Slk009AndSlk010()
     {
         var fakes = Fakes.Create(expiredWindow: true);
         fakes.Slack
@@ -410,7 +410,7 @@ public sealed class SendSlackAnswerTests
     }
 
     [Fact]
-    public async Task Execute_FastAnswer_NoticeNotPostedOrUpdated_Slk009()
+    public async Task SendAnswer_FastAnswer_NoticeNotPostedOrUpdated_Slk009()
     {
         var fakes = Fakes.Create();
 
@@ -423,7 +423,7 @@ public sealed class SendSlackAnswerTests
     }
 
     [Fact]
-    public async Task Execute_FastAnswer_SecondPartSendFails_NoResendOneWarning_Slk004AndSlk014()
+    public async Task SendAnswer_FastAnswer_SecondPartSendFails_NoResendOneWarning_Slk004AndSlk014()
     {
         string longAnswer = new('a', SlackMessageFormatter.MaxMarkdownCharacters + 1); // 12,001 characters: two parts
         var fakes = Fakes.Create();
@@ -448,7 +448,7 @@ public sealed class SendSlackAnswerTests
     }
 
     [Fact]
-    public async Task Execute_FastAnswer_FirstPartSendFailsDefinitely_FailureNoticeSentOnceNoException_Slk014()
+    public async Task SendAnswer_FastAnswer_FirstPartSendFailsDefinitely_FailureNoticeSentOnceNoException_Slk014()
     {
         var fakes = Fakes.Create();
         fakes.Slack
@@ -469,7 +469,7 @@ public sealed class SendSlackAnswerTests
     }
 
     [Fact]
-    public async Task Execute_FastAnswer_FirstPartSendOutcomeUnknown_FailureNoticeSentOnceNoException_Slk014AndAnn010()
+    public async Task SendAnswer_FastAnswer_FirstPartSendOutcomeUnknown_FailureNoticeSentOnceNoException_Slk014AndAnn010()
     {
         var fakes = Fakes.Create();
         fakes.Slack
@@ -490,7 +490,7 @@ public sealed class SendSlackAnswerTests
     }
 
     [Fact]
-    public async Task Execute_FastAnswer_FirstPartAndNoticeSendBothFail_OnlyLoggedNoException_Slk014AndLog001()
+    public async Task SendAnswer_FastAnswer_FirstPartAndNoticeSendBothFail_OnlyLoggedNoException_Slk014AndLog001()
     {
         var fakes = Fakes.Create();
         fakes.Slack
@@ -515,7 +515,7 @@ public sealed class SendSlackAnswerTests
     }
 
     [Fact]
-    public async Task Execute_FastAnswer_PrivateMessage_FirstPartSendFails_FailureNoticeSentInDmNotThreaded_Slk014AndSlk009()
+    public async Task SendAnswer_FastAnswer_PrivateMessage_FirstPartSendFails_FailureNoticeSentInDmNotThreaded_Slk014AndSlk009()
     {
         var fakes = Fakes.Create();
         var request = new HandleSlackMessageRequest(MessageId, "member-1", false, "D-private", true, false, "d-thread-1", MemberQuestion);
