@@ -167,7 +167,7 @@ Owner decisions (2027-01-01):
       GitHub Actions; `dotnet format --verify-no-changes` green.
       Commit: `0afea41`.
 
-- [ ] 5.5.4 Reminders as plain section blocks (Application)
+- [x] 5.5.4 Reminders as plain section blocks (Application)
     - Goal: `SendAnnouncements` formats the final reminder text (LLM or
       template — never shortened) with `BuildReminder` into part(s) and
       sends them; ANN-010 handling is unchanged.
@@ -179,6 +179,32 @@ Owner decisions (2027-01-01):
       section segments holding the complete content; long `&`-heavy text
       stays within 4,000 after escaping; tests cite ANN-010 and SLK-013;
       gate green.
+
+- [ ] 5.5.5 Handlers send nothing; the response keeps only ShouldReply (Application, Infrastructure)
+    - Goal: finish what 5.5.3 left out: the inbound handlers send nothing, and
+      `HandleSlackMessageResponse` is the approved one-argument
+      `HandleSlackMessageResponse(bool ShouldReply)` record (owner decision of
+      2027-01-01; 5.5.3 goal: "The inbound handlers send nothing; `ShouldReply`
+      only gates their log line"). `SendSlackAnswer` always puts the answer or
+      the one failure notice into Slack itself, so the handlers' send branch
+      could never run today (SLK-004). Remove it, together with the dead `Text`,
+      `ReplyInThread` and `HandlerMustNotSend` properties, `BuildAnswerText` and
+      the then-unused `ThreadNoteText` constant in `SendSlackAnswer`; the
+      handlers keep only the `ShouldReply`-gated log line.
+    - Refactoring: what the bot sends to Slack and the values of `ShouldReply`
+      stay the same. Assertions on the removed properties may be removed, but
+      every test must still check what was sent to Slack, or that nothing was
+      sent.
+    - Affected files:
+      `src/SlackCalendarBot.Application/Features/HandleSlackMessage/HandleSlackMessageResponse.cs`;
+      `src/SlackCalendarBot.Application/Features/HandleSlackMessage/SendSlackAnswer.cs`;
+      `src/SlackCalendarBot.Infrastructure/Slack/SlackMessageHandler.cs`;
+      `src/SlackCalendarBot.Infrastructure/Slack/SlackMentionHandler.cs`;
+      `tests/SlackCalendarBot.Application.Tests/Features/HandleSlackMessage/HandleSlackMessageTests.cs`;
+      `tests/SlackCalendarBot.Application.Tests/Features/HandleSlackMessage/SendSlackAnswerTests.cs`.
+    - Verification: build, tests and formatting green; every test in the two
+      files still asserts what was sent to Slack, or that nothing was sent;
+      the handlers no longer reference `ISlackClient`.
 
 - [ ] 6. Wiring, docs, final check
     - Goal: DI registration in Host, a `README.md` note about the new
@@ -225,5 +251,13 @@ Out of scope (confirmed with plan 0009): event creation/change
   commit. Verified: 399 tests passed locally, 9 database tests skipped
   locally and run in GitHub Actions; `dotnet format --verify-no-changes`
   green.
-- Next: 5.5.4.
+- 5.5.4 completed and approved 2027-01-02: reminders are sent as plain
+  section blocks. `SendAnnouncements` formats the final reminder text (LLM or
+  template, never shortened) with `SlackMessageFormatter.BuildReminder` into
+  part(s) and sends them; the mention is stripped and `&` escaped in `Text`
+  (ANN-010, SLK-012, SLK-013). Commits: `ee8c03e` and `33bca06` (plan wording)
+  and this docs commit. Verified: 411 tests total, 402 passed locally, 9
+  database tests skipped locally and run in GitHub Actions; `dotnet format
+  --verify-no-changes` green.
+- Next: 5.5.5.
 - Open questions: none.
