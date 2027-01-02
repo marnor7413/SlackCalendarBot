@@ -145,6 +145,28 @@ Owner decisions (2027-01-01):
       member-facing texts, log levels and response values; no new
       dependencies.
 
+- [ ] 5.5.3c Bug fix: tell the member when the slow answer also fails (Application)
+    - Goal: in `ReplaceNoticeWithAnswerAsync`, when the slow-answer notice
+      could not be sent, the answer is sent as a new message — and if
+      that send fails too, the exception escaped to the handler and the
+      member was never told (SLK-014). Both the fast path and this path
+      now share one method that sends the answer or, on failure, logs the
+      failure once as a warning with the message id, sends the one
+      failure notice in the same conversation, never re-sends the answer,
+      and returns `ShouldReply: false, HandlerMustNotSend: true`; no
+      exception escapes, not even if the failure notice also fails
+      (SLK-014, LOG-001, ANN-010).
+    - Affected files:
+      `src/SlackCalendarBot.Application/Features/HandleSlackMessage/SendSlackAnswer.cs`;
+      `tests/SlackCalendarBot.Application.Tests/Features/HandleSlackMessage/SendSlackAnswerTests.cs`.
+    - Verification: two new tests (notice + answer fail, failure notice
+      succeeds; all three sends fail) failed with
+      `SlackSendFailedException` escaping through
+      `ReplaceNoticeWithAnswerAsync` before the fix, and pass after;
+      399 tests pass locally, 9 database tests skipped locally and run in
+      GitHub Actions; `dotnet format --verify-no-changes` green.
+      Commit: `0afea41`.
+
 - [ ] 5.5.4 Reminders as plain section blocks (Application)
     - Goal: `SendAnnouncements` formats the final reminder text (LLM or
       template — never shortened) with `BuildReminder` into part(s) and
@@ -194,5 +216,6 @@ Out of scope (confirmed with plan 0009): event creation/change
   Commits: `1fe1797` (extraction), `4e4e361` (split), `1ebce2f` (rename)
   and this docs commit. Verified: 397 tests passed locally, 9 database
   tests skipped locally and run in GitHub Actions.
-- Next: a bug fix, planned as its own sub-phase before 5.5.4.
+- Next: 5.5.3c awaits approval (implemented in commit `0afea41`),
+  then 5.5.4.
 - Open questions: none.
