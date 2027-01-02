@@ -223,10 +223,6 @@ public sealed class HandleSlackMessageUseCase
         {
             await _slackClient.UpdateMessageAsync(request.ChannelId, noticeTs, parts[0], cancellationToken);
             _logger.LogInformation("Replaced the slow-answer notice with the answer for message {MessageId}", request.MessageId);
-            foreach (var part in parts.Skip(1))
-            {
-                await _slackClient.SendMessageAsync(request.ChannelId, part, noticeThreadId, cancellationToken);
-            }
         }
         catch (SlackUpdateFailedException ex)
         {
@@ -236,23 +232,24 @@ public sealed class HandleSlackMessageUseCase
                 ex,
                 "Replacing the slow-answer notice failed for message {MessageId}; sending the answer as a new message",
                 request.MessageId);
-            foreach (var part in parts)
-            {
-                await _slackClient.SendMessageAsync(request.ChannelId, part, noticeThreadId, cancellationToken);
-            }
+            await _slackClient.SendMessageAsync(request.ChannelId, parts[0], noticeThreadId, cancellationToken);
         }
         catch (Exception ex)
         {
             // ANN-010: it is unknown whether the update was applied; resending could write the
-            // answer twice, so no part may be sent again
+            // answer twice, so no part may be sent again (SLK-004)
             _logger.LogWarning(
                 ex,
                 "Replacing the slow-answer notice has an unknown outcome for message {MessageId}; not re-sending the answer",
                 request.MessageId);
+            return new HandleSlackMessageResponse(false, HandlerMustNotSend: true);
         }
 
-        // The answer is already in Slack (or, in the last case, the notice is its stand-in), so
-        // the caller must not send it again (SLK-004)
+        // SLK-004: the first part is already in Slack, so each later part is attempted once, and
+        // at most once; a failure is logged as a single warning and never retried
+        await SendRemainingPartsAsync(request, parts, noticeThreadId, cancellationToken);
+
+        // The answer is already in Slack, so the caller must not send it again (SLK-004)
         return new HandleSlackMessageResponse(false, HandlerMustNotSend: true);
     }
 
@@ -293,16 +290,42 @@ public sealed class HandleSlackMessageUseCase
     /// <summary>
     /// Sends the answer part by part, in order (SLK-012). In a channel the parts go to the
     /// question's thread (SLK-003); in a private message they never post in a thread, even if
-    /// the request carried one. A send failure propagates to the caller, which then knows the
-    /// answer did not reach Slack.
+    /// the request carried one. A failure to send the first part propagates to the caller, which
+    /// then knows the answer did not reach Slack; a failure of a later part is logged as a single
+    /// warning and never retried (SLK-004).
     /// </summary>
     private async Task SendAnswerAsync(HandleSlackMessageRequest request, string answer, CancellationToken cancellationToken)
     {
         string? threadId = request.IsPrivateMessage ? null : request.ThreadId;
         var parts = SlackMessageFormatter.BuildAnswer(answer, !request.IsPrivateMessage); // SLK-010
-        foreach (var part in parts)
+        await _slackClient.SendMessageAsync(request.ChannelId, parts[0], threadId, cancellationToken);
+        await SendRemainingPartsAsync(request, parts, threadId, cancellationToken);
+    }
+
+    /// <summary>
+    /// Sends every answer part after the first, in order (SLK-012), in <paramref name="threadId"/>.
+    /// An earlier part is already visible to the member, so a failure is never retried: it is
+    /// logged once as a warning carrying the message id (SLK-004, LOG-001) and never propagates.
+    /// </summary>
+    private async Task SendRemainingPartsAsync(
+        HandleSlackMessageRequest request,
+        IReadOnlyList<SlackMessagePart> parts,
+        string? threadId,
+        CancellationToken cancellationToken)
+    {
+        try
         {
-            await _slackClient.SendMessageAsync(request.ChannelId, part, threadId, cancellationToken);
+            foreach (var part in parts.Skip(1))
+            {
+                await _slackClient.SendMessageAsync(request.ChannelId, part, threadId, cancellationToken);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Could not send a later part of the answer for message {MessageId}",
+                request.MessageId);
         }
     }
 
